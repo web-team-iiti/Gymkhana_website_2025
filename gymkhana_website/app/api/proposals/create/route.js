@@ -1,27 +1,18 @@
-// 
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { createClient } from "@supabase/supabase-js";
 import { query } from "@/config/db";
+import { supabase } from "@/config/supabase";
+import { readPdfUpload } from "@/config/uploads";
 
-// Initialize Supabase with SERVICE ROLE KEY
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY,
-  {
-    auth: {
-      persistSession: false,
-    },
-  }
-);
+// POST /api/proposals/create
+// GS (gs_snt) submits a new proposal PDF. It starts at OFFICE_REVIEW.
 export async function POST(req) {
   try {
     const session = await auth();
-    if (!session) {
+    if (!session || session.user.role !== "gs_snt") {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    // ... The rest of your code remains exactly the same ...
     const formData = await req.formData();
     const file = formData.get("file");
     const title = formData.get("title");
@@ -29,20 +20,22 @@ export async function POST(req) {
     const priority = formData.get("priority");
     const userId = session.user.id;
 
-    if (!file || !title) {
-      return NextResponse.json({ message: "Missing file or title" }, { status: 400 });
+    if (!title) {
+      return NextResponse.json({ message: "Missing title" }, { status: 400 });
+    }
+
+    const upload = await readPdfUpload(file);
+    if (!upload.ok) {
+      return NextResponse.json({ message: upload.message }, { status: 400 });
     }
 
     // Upload Logic
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
+    const fileName = `${Date.now()}-${crypto.randomUUID()}.pdf`;
 
     const { error: uploadError } = await supabase.storage
       .from("proposals")
-      .upload(fileName, buffer, {
-        contentType: file.type,
+      .upload(fileName, upload.buffer, {
+        contentType: "application/pdf",
         upsert: false
       });
 
@@ -72,7 +65,7 @@ export async function POST(req) {
     await query(logSql, [newProposalId, userId]);
     return NextResponse.json({ message: "Success", id: newProposalId }, { status: 201 });
   } catch (error) {
-    console.error("Backend Error:", error);
-    return NextResponse.json({ message: "Server Error", error: error.message }, { status: 500 });
+    console.error("Proposal Create Error:", error);
+    return NextResponse.json({ message: "Server Error" }, { status: 500 });
   }
 }

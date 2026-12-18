@@ -4,7 +4,7 @@ import { query } from "@/config/db";
 import { auth } from "@/auth";
 
 function checkAdmin(session) {
-  if (!session || (session.user.role !== "gs_snt" && session.user.role !== "gs_cult" && session.user.role !== "gs")) {
+  if (!session || (session.user.role !== "gs_snt" && session.user.role !== "gs_cult")) {
     throw new Error("Unauthorized");
   }
 }
@@ -108,20 +108,35 @@ export async function resolveContention(formData) {
   }
 }
 
+// Roles that may be turned into a contingent leader. Anyone else (GS, DOSA,
+// Office, club heads...) is left untouched so their access can't be overwritten here.
+const PROMOTABLE_ROLES = ["student", "contingent_leader"];
+
 export async function promoteToContingentLeader(email, name) {
   const session = await auth();
   try {
     checkAdmin(session);
-    
-    if (!email || !name) return { error: "Name and Email are required." };
 
-    // UPSERT the user: if they don't exist, create them. If they do, update their role.
-    await query(`
-      INSERT INTO users (id, name, email, role) 
+    const cleanEmail = email?.normalize("NFKC").trim().toLowerCase();
+    const cleanName = name?.trim();
+    if (!cleanEmail || !cleanName) return { error: "Name and Email are required." };
+    if (!/^[^@\s]+@iiti\.ac\.in$/.test(cleanEmail)) {
+      return { error: "Please use an @iiti.ac.in email address." };
+    }
+
+    // Create the user if new; otherwise promote them only if they are a student
+    // (or already a contingent leader). Privileged roles are never changed.
+    const res = await query(`
+      INSERT INTO users (id, name, email, role)
       VALUES (gen_random_uuid(), $1, $2, 'contingent_leader')
-      ON CONFLICT (email) 
-      DO UPDATE SET role = 'contingent_leader', name = EXCLUDED.name
-    `, [name, email]);
+      ON CONFLICT (email)
+      DO UPDATE SET role = 'contingent_leader'
+      WHERE users.role = ANY($3)
+    `, [cleanName, cleanEmail, PROMOTABLE_ROLES]);
+
+    if (res.rowCount === 0) {
+      return { error: "This person already has another role (e.g. GS, club head or staff) and can't be made a contingent leader here." };
+    }
 
     return { success: true };
   } catch (error) {

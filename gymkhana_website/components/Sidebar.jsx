@@ -70,6 +70,9 @@ const MENU_ITEMS = {
   contingent_leader: [
     { name: "IBCC Dashboard", href: "/dashboard/contingent_leader", icon: <FaTrophy /> },
   ],
+  student: [
+    { name: "My PORs", href: "/dashboard/student", icon: <FaHome /> },
+  ],
 };
 
 const Sidebar = ({ userRole }) => {
@@ -197,4 +200,4 @@ const Sidebar = ({ userRole }) => {
   );
 };
 
-export default Sidebar;
+export default Sidebar;

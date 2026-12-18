@@ -1,18 +1,10 @@
-import Sidebar from "@/components/Sidebar"; 
+import Sidebar from "@/components/Sidebar";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth"; 
-import { headers } from "next/headers";
+import { auth } from "@/auth";
 
-// Role-based route protection (moved from middleware to layout)
-const ROLE_ROUTE_MAP = {
-  "/dashboard/general_secretary": "gs_snt",
-  "/dashboard/office": "office",
-  "/dashboard/adosa": "adosa",
-  "/dashboard/club_head": "club_head",
-  "/dashboard/contingent_leader": "contingent_leader",
-  "/dashboard/gs_cult": "gs_cult",
-};
-
+// Login check for every dashboard page.
+// Role checks happen in middleware.js and in each role folder's layout.js
+// (see config/requireRole.js and config/roles.js).
 export default async function DashboardLayout({ children }) {
   const session = await auth();
 
@@ -20,20 +12,9 @@ export default async function DashboardLayout({ children }) {
     redirect("/login");
   }
 
-  // Role-based access control
-  const headersList = await headers();
-  const pathname = headersList.get("x-next-pathname") || headersList.get("x-invoke-path") || "";
-  
-  const role = session.user.role;
-  for (const [routePrefix, requiredRole] of Object.entries(ROLE_ROUTE_MAP)) {
-    if (pathname.startsWith(routePrefix) && role !== requiredRole) {
-      redirect("/dashboard");
-    }
-  }
-
   return (
     <div className="flex h-screen bg-gray-950 overflow-hidden">
-      
+
       {/* Sidebar handles its own responsive width/positioning */}
       <Sidebar userRole={session.user.role} />
 
@@ -41,7 +22,7 @@ export default async function DashboardLayout({ children }) {
       <main className="flex-1 w-full p-4 md:p-8 overflow-y-auto h-full text-white relative bg-gray-950">
         {children}
       </main>
-      
+
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { query } from "@/config/db";
-import { supabase } from "@/config/supabase"; 
+import { supabase } from "@/config/supabase";
+import { readPdfUpload } from "@/config/uploads";
 
 export async function PUT(req) { // Changed to PUT to match standard editing practices
   try {
@@ -39,27 +40,28 @@ export async function PUT(req) { // Changed to PUT to match standard editing pra
     // 2. FILE HANDLING (The "Garbage Collection" Logic)
     let finalPdfUrl = proposal.pdf_url; 
 
-    if (file && file.size > 0) {
-      console.log("Replacing PDF...");
-
-      // A. DELETE OLD FILE 🗑️
-      if (proposal.pdf_url && proposal.pdf_url.includes("supabase")) {
-        const oldFileName = proposal.pdf_url.split('/').pop();
-        await supabase.storage.from("proposals").remove([oldFileName]);
+    if (file && typeof file !== "string" && file.size > 0) {
+      const upload = await readPdfUpload(file);
+      if (!upload.ok) {
+        return NextResponse.json({ message: upload.message }, { status: 400 });
       }
 
-      // B. UPLOAD NEW FILE 📤
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${file.name.split('.').pop()}`;
-      const arrayBuffer = await file.arrayBuffer();
-      
+      // A. UPLOAD NEW FILE
+      const fileName = `${Date.now()}-${crypto.randomUUID()}.pdf`;
       const { error: uploadError } = await supabase.storage
         .from("proposals")
-        .upload(fileName, Buffer.from(arrayBuffer), { contentType: file.type, upsert: false });
+        .upload(fileName, upload.buffer, { contentType: "application/pdf", upsert: false });
 
       if (uploadError) throw new Error("Upload Error: " + uploadError.message);
 
       const { data: urlData } = supabase.storage.from("proposals").getPublicUrl(fileName);
       finalPdfUrl = urlData.publicUrl;
+
+      // B. DELETE OLD FILE (only after the new one uploaded successfully)
+      if (proposal.pdf_url && proposal.pdf_url.includes("supabase")) {
+        const oldFileName = proposal.pdf_url.split('/').pop();
+        await supabase.storage.from("proposals").remove([oldFileName]);
+      }
     }
 
     // 3. UPDATE DB & RESET STAGE
@@ -81,6 +83,6 @@ export async function PUT(req) { // Changed to PUT to match standard editing pra
 
   } catch (error) {
     console.error("Edit API Error:", error);
-    return NextResponse.json({ message: "Server Error", error: error.message }, { status: 500 });
+    return NextResponse.json({ message: "Server Error" }, { status: 500 });
   }
-}
+}

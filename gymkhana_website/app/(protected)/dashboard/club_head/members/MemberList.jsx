@@ -263,7 +263,7 @@ export default function MemberListClient({ members: initialMembers }) {
     }
 
     try {
-      const res = await fetch("/api/club/add-tenure/${tenureMember.member_id}", {
+      const res = await fetch(`/api/club/add-tenure/${tenureMember.member_id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

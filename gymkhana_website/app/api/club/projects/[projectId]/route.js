@@ -14,7 +14,7 @@ export async function PATCH(req, { params }) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const { projectId } = params;
+    const { projectId } = await params;
     const { status } = await req.json();
 
     if (!status) {
@@ -34,7 +34,7 @@ export async function PATCH(req, { params }) {
       WHERE cp.project_id = $2
         AND (
           c.club_head_id = $1
-          OR u.role IN ('gs', 'office', 'adosa', 'dosa')
+          OR u.role IN ('gs_snt', 'office', 'adosa', 'dosa')
         )
       `,
       [session.user.id, projectId]
@@ -76,7 +76,7 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const { projectId } = params;
+    const { projectId } = await params;
 
     /* ---------- AUTHORIZATION ---------- */
     const allowed = await query(
@@ -88,7 +88,7 @@ export async function DELETE(req, { params }) {
       WHERE cp.project_id = $2
         AND (
           c.club_head_id = $1
-          OR u.role IN ('gs', 'office', 'adosa', 'dosa')
+          OR u.role IN ('gs_snt', 'office', 'adosa', 'dosa')
         )
       `,
       [session.user.id, projectId]

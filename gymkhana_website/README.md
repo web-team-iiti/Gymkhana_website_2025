@@ -2,7 +2,7 @@
 
 # 🏛️ Student's Gymkhana — IIT Indore
 
-### The Official Web Platform for Student Governance & Campus Life
+### The web platform for student governance and campus life
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
@@ -10,235 +10,265 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 
----
-
-A full-stack, role-based web application powering the Student's Gymkhana at **IIT Indore** — enabling clubs, councils, and administrative bodies to manage events, inventory, finances, proposals, and achievements through a unified digital platform.
-
 </div>
 
 ---
 
-## 📋 Table of Contents
+## 📋 Contents
 
-- [Overview](#-overview)
-- [Key Features](#-key-features)
-- [Tech Stack](#-tech-stack)
-- [Architecture](#-architecture)
-- [Database Schema](#-database-schema)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Environment Variables](#-environment-variables)
-- [Role-Based Access](#-role-based-access)
-- [API Endpoints](#-api-endpoints)
-- [Contributing](#-contributing)
-
----
-
-## 🔍 Overview
-
-The Student's Gymkhana website serves as the **central digital hub** for all student governance activities at IIT Indore. It replaces fragmented manual processes with a streamlined platform that supports:
-
-- **Public-facing pages** for students to explore councils, clubs, and events
-- **Authenticated dashboards** for Club Heads, General Secretaries, ADOSA, DOSA, and the Gymkhana Office
-- **Real-time data** powered by PostgreSQL and Supabase Storage
-- **Immersive UI** with interactive 3D galaxy backgrounds, particle effects, and smooth animations
+1. [What this project is](#-what-this-project-is)
+2. [Quick start (run it on your laptop)](#-quick-start)
+3. [Environment variables](#-environment-variables)
+4. [How login works](#-how-login-works)
+5. [Roles and dashboards](#-roles-and-dashboards)
+6. [How access control works](#-how-access-control-works)
+7. [Main workflows](#-main-workflows)
+8. [Project structure](#-project-structure)
+9. [API endpoints](#-api-endpoints)
+10. [Database schema](#️-database-schema)
+11. [Common tasks](#-common-tasks)
+12. [Troubleshooting](#-troubleshooting)
+13. [Contributing](#-contributing)
 
 ---
 
-## 🌟 Major Features
+## 🔍 What this project is
 
-### 🌐 Public & Protected Website Architecture
+The official website of the Student's Gymkhana, IIT Indore. It has two halves:
 
-The platform is split into two distinct layers using **Next.js Route Groups**:
-
-| Layer | Routes | Description |
-|---|---|---|
-| **🌍 Public Website** | `(public)/*` | Accessible to everyone — Homepage, Councils, Clubs, Events, Members, Contact |
-| **🔒 Protected Website** | `(protected)/*` | Requires authentication — Role-specific dashboards with middleware-enforced access |
-| **🔑 Auth Layer** | `(auth)/*` | Login/authentication flow |
-
-> Public pages are **server-rendered** for SEO and performance. Protected routes are guarded at the **edge middleware level** before any page code executes.
-
----
-
-### 🔐 Secure Authentication System (NextAuth.js v5)
-
-A production-grade authentication system built with **NextAuth.js v5 (Auth.js)**:
-
-- **Credentials-based Login** — Email/password authentication against PostgreSQL user records
-- **JWT Session Management** — Stateless, secure token-based sessions with custom claims (role, club_id, club_name)
-- **Edge Middleware Protection** — Every request to `/dashboard/*` is intercepted and validated before reaching the server
-- **Role Injection** — User role and scope data are embedded in the JWT token and exposed via `useSession()` on the client
-- **Granular Route Guards** — Each dashboard path (`/dashboard/general_secretary`, `/dashboard/office`, etc.) is locked to its specific role; unauthorized users are redirected automatically
-
-```
-Request → Edge Middleware (auth check) → Role Validation → Page Render
-                  ↓ (if unauthorized)
-              Redirect to /login or /dashboard
-```
-
----
-
-### 📊 Multiple Role-Based Dashboards
-
-**6 dedicated dashboards**, each tailored with unique interfaces and capabilities:
-
-| Role | Dashboard | Key Capabilities |
-|---|---|---|
-| **🎓 Student** | `/dashboard/student` | Personal dashboard with relevant student information |
-| **🏅 Club Head** | `/dashboard/club_head` | Manage club inventory, members, and projects |
-| **📋 General Secretary** | `/dashboard/general_secretary` | Create & manage events, submit proposals, handle bills, manage achievements, oversee inventory, verify club members |
-| **👨‍💼 ADOSA** | `/dashboard/adosa` | Review & approve bills, manage files, oversee inventory across all councils |
-| **🎯 DOSA** | `/dashboard/dosa` | Archive management, bills oversight, file management, inventory tracking |
-| **🏢 Office** | `/dashboard/office` | Administrative bill management, file handling, and inventory control |
-
-> Each dashboard is a **fully isolated route group** with its own page layout, data fetching, and permission checks.
-
----
-
-### 📝 Proposal Management System
-
-An end-to-end proposal lifecycle management system for General Secretaries:
-
-- **Create Proposals** — Submit new proposals with detailed descriptions and supporting documents
-- **Edit & Update** — Modify proposals before and after review
-- **Track Status** — Monitor proposal progress through the approval pipeline
-- **Review Workflow** — Administrative roles can review, approve, or reject proposals
-- **API-Driven** — Full CRUD operations via `/api/proposals` endpoints
-
----
-
-### 📦 Inventory Management System
-
-A comprehensive inventory tracking system used across all administrative roles:
-
-- **Add & Edit Items** — Club Heads and GS can add new inventory items with detailed forms
-- **Search & Filter** — Advanced filtering and search capabilities across all inventory records
-- **Role-Scoped Views** — Club Heads see their club's inventory; GS, ADOSA, DOSA, and Office see cross-council inventory
-- **Dedicated Interfaces** — Custom `AddInventoryForm`, `EditInventoryForm`, `InventoryList`, `InventoryFilters`, and `InventoryControls` components
-- **Accessible from every dashboard** — Inventory routes exist under Club Head, GS, ADOSA, DOSA, and Office dashboards
-
----
-
-### 💰 Bill Repository & Financial Management
-
-A centralized bill management system for transparent financial operations:
-
-- **Bill Submission** — General Secretaries submit bills with supporting documents uploaded to **Supabase Storage**
-- **Bill Review Pipeline** — Bills flow through ADOSA → DOSA → Office for multi-level approval
-- **Master Bill Manager** — Dedicated `MasterBillManager` component with advanced controls and filtering (`BillsControls`, `BillsFilter`)
-- **PDF Generation** — Generate bill reports and documents using **pdf-lib**
-- **Audit Trail** — Complete visibility into bill status across all administrative levels
-
----
-
-### 🎪 Event Management System
-
-A complete event lifecycle management system with both public and admin interfaces:
-
-- **Public Events Page** — Server-rendered events listing with **search** and **smart filtering** (All, Upcoming, Live Now, Completed)
-- **Smart Sorting** — Upcoming events sorted ascending (nearest first), completed events sorted descending (most recent first), "All" view shows upcoming first then past
-- **Event Detail Pages** — Dynamic `[eventId]` routes with full event details, descriptions, and media via `PublicEventDetails` component
-- **Create & Edit Events** — General Secretaries can create new events and edit existing ones through dedicated dashboard pages
-- **Homepage Integration** — Upcoming events are automatically fetched and displayed on the homepage with the `NewsEvents` component
-- **Responsive Filters** — Desktop horizontal filter bar + mobile dropdown with `EventFilter` component
-- **API-Driven** — Full CRUD operations via `/api/events` endpoints with parameterized SQL queries
-
----
-
-### 🏛️ Councils & Clubs Management
-
-A dynamic system for showcasing and managing the 5 major councils and their affiliated clubs:
-
-- **Interactive Radial Menu** — Desktop: animated orbital layout with glowing connectors, hover tooltips, and WebGL effects; Mobile: card-based layout with floating animations
-- **5 Councils** — Science & Technology, Academic, Sports, Cultural, and Outreach & Alumni — each with unique color theming and visual identity
-- **Dynamic Council Pages** — `[id]` dynamic routes fetching council data from PostgreSQL, displaying affiliated clubs and council details
-- **Club Showcase** — Interactive club grid on the homepage with detailed club pages accessible via `/club` routes
-- **Database-Driven** — Councils and clubs are fetched from PostgreSQL, with client-side data merged for rich visual rendering
-- **Council Filtering** — Dedicated `CouncilFilter` component for browsing and filtering council content
-- **Club Head Integration** — Club heads manage their club data through the protected dashboard
-
----
-
-### ✨ Additional Features
-
-#### 🌐 Public Portal
-| Feature | Description |
-|---|---|
-| **Homepage** | Interactive landing page with galaxy background, council radial menu, and club showcase |
-| **Achievements** | Create, edit, and showcase student and club achievements |
-| **Members Directory** | Explore the student body and council/club members |
-| **Contact** | Get in touch with the Gymkhana office |
-
-#### 💎 UI/UX Highlights
-- 🌌 **Interactive Galaxy Background** — WebGL-powered star field with mouse repulsion (Three.js)
-- ✨ **Particle Effects** — Dynamic floating particles across the interface (p5.js)
-- 🎯 **Radial Council Menu** — Unique circular navigation for exploring councils
-- 🌊 **Floating Line Animations** — Smooth animated decorative elements
-- 🎨 **Dark Theme** — Sleek, modern dark-mode-first design
-- 🧩 **35+ Reusable Components** — Modular component architecture for scalability
-
----
-
-## 🛠 Tech Stack
+- **Public website.** Anyone can visit it. It has the home page, councils, clubs, events, members, the constitution, the IBCC leaderboard and schedule, and contact details.
+- **Dashboards.** Only signed-in users can open them. Each role (GS, club head, Office, ADOSA, DOSA, and so on) gets its own dashboard for proposals, inventory, bills, events, achievements, club members and IBCC scoring.
 
 | Layer | Technology |
 |---|---|
-| **Framework** | [Next.js 15](https://nextjs.org/) (App Router, Turbopack) |
-| **Frontend** | [React 19](https://react.dev/), JSX Components |
-| **Styling** | [Tailwind CSS 4](https://tailwindcss.com/) |
-| **Authentication** | [NextAuth.js v5](https://authjs.dev/) (Credentials Provider) |
-| **Database** | [PostgreSQL](https://www.postgresql.org/) (via `pg` driver) |
-| **File Storage** | [Supabase Storage](https://supabase.com/storage) |
-| **3D/Visual Effects** | [Three.js](https://threejs.org/), [OGL](https://oframe.github.io/ogl/), [p5.js](https://p5js.org/) |
-| **PDF Generation** | [pdf-lib](https://pdf-lib.js.org/) |
-| **Icons** | [React Icons](https://react-icons.github.io/react-icons/) |
-| **Fonts** | Geist Sans & Geist Mono (via `next/font`) |
+| Framework | [Next.js 15](https://nextjs.org/) (App Router, Turbopack) with [React 19](https://react.dev/) |
+| Styling | [Tailwind CSS 4](https://tailwindcss.com/) |
+| Login | [Auth.js / NextAuth v5](https://authjs.dev/) with **Google sign-in** |
+| Database | [PostgreSQL](https://www.postgresql.org/) via the `pg` driver (hosted on Supabase) |
+| File storage | [Supabase Storage](https://supabase.com/storage) (proposal PDFs, bills, event and achievement images) |
+| Visual effects | [Three.js](https://threejs.org/), [OGL](https://oframe.github.io/ogl/), [Motion](https://motion.dev/) |
+| PDF generation | [pdf-lib](https://pdf-lib.js.org/) (POR certificates) |
+| Icons | [React Icons](https://react-icons.github.io/react-icons/) |
 
 ---
 
-## 🏗 Architecture
+## 🚀 Quick start
+
+You need:
+
+- **Node.js 20 or newer** (check with `node -v`)
+- Access to the project's **PostgreSQL database** (the `DATABASE_URL`)
+- Access to the **Supabase project** (for file uploads)
+- A **Google OAuth client** (for sign-in). See [How login works](#-how-login-works).
+
+```bash
+# 1. Get the code
+git clone https://github.com/web-team-iiti/Gymkhana_website_2025.git
+cd Gymkhana_website_2025/gymkhana_website
+
+# 2. Install packages (use `npm ci` so you get the exact versions in package-lock.json)
+npm ci
+
+# 3. Create your environment file (see the next section for what goes in it)
+#    Create a file called .env in this folder and fill in the values.
+
+# 4. Start the dev server
+npm run dev
+```
+
+Open <http://localhost:3000>. Click **Login** and sign in with your `@iiti.ac.in` Google account. Your email must already be in the `users` table (see [Add a new user](#add-a-new-user)).
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the dev server with hot reload |
+| `npm run build` | Builds for production. **Needs a working `DATABASE_URL`**, because some public pages read the database at build time. |
+| `npm start` | Runs the production build |
+
+---
+
+## 🔐 Environment variables
+
+Put these in `gymkhana_website/.env`. That file is git-ignored. **Never commit it**, because it contains secrets.
+
+| Variable | Required | What it is |
+|---|---|---|
+| `DATABASE_URL` | ✅ | PostgreSQL connection string, e.g. `postgresql://user:password@host:5432/postgres` |
+| `AUTH_SECRET` | ✅ | Random secret that signs login sessions. Generate one with `npx auth secret` or `openssl rand -base64 32`. |
+| `AUTH_URL` | ✅ in production | The site's public URL, e.g. `https://gymkhana.iiti.ac.in`. Use `http://localhost:3000` locally. |
+| `GOOGLE_CLIENT_ID` | ✅ | From your Google Cloud OAuth client |
+| `GOOGLE_CLIENT_SECRET` | ✅ | From your Google Cloud OAuth client |
+| `NEXT_PUBLIC_SUPABASE_URL` | ✅ | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Supabase service-role key. **Server-only.** Never expose it to the browser or prefix it with `NEXT_PUBLIC_`. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | optional | Supabase public anon key |
+
+Example:
+
+```env
+DATABASE_URL=postgresql://user:password@host:5432/postgres
+AUTH_SECRET=paste-a-long-random-string-here
+AUTH_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=xxxxxxxx
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+---
+
+## 🔑 How login works
+
+Login uses **Google sign-in only**. There are no passwords. The rules live in `auth.js`:
+
+1. The Google account must be a **verified `@iiti.ac.in` address**.
+2. The email must already exist in the **`users` table**. Unknown emails are refused, even from IIT Indore.
+3. On sign-in, the user's `role` (and their club or contingent, if they have one) is read from the database and stored in the session.
+4. Every **5 minutes** the role is re-read from the database. If you change someone's role or delete them, it takes effect within 5 minutes. They don't need to log out.
+
+**Google OAuth setup:** in Google Cloud Console, create an *OAuth client ID* of type *Web application*. Add this **Authorised redirect URI**:
+`http://localhost:3000/api/auth/callback/google` (and the same path on your production domain).
+
+---
+
+## 👥 Roles and dashboards
+
+The `role` column in `users` decides what a person can see. Role names are defined in **one place: `config/roles.js`**.
+
+| Role (`users.role`) | Who | Dashboard | What they can do |
+|---|---|---|---|
+| `student` | Any student | `/dashboard/student` | Download their verified POR (Position of Responsibility) certificate |
+| `club_head` | Club secretary/head | `/dashboard/club_head` | Add/remove club members and set their tenure, manage projects (technical clubs), edit their club's IBCC events, view club inventory |
+| `gs_snt` | General Secretary (S&T), the main GS portal | `/dashboard/general_secretary` | Create proposals, verify club members' PORs, manage events, achievements, inventory and bills, manage IBCC events and contingents |
+| `gs_cult` | General Secretary (Cultural) | `/dashboard/gs_cult` | IBCC: manage events and contingents, submit and manage scores, resolve contentions |
+| `contingent_leader` | IBCC contingent leader | `/dashboard/contingent_leader` | See their contingent's scores and raise contentions |
+| `office` | Gymkhana office | `/dashboard/office` | First review of proposals; view inventory and bills |
+| `adosa` | ADOSA | `/dashboard/adosa` | Second review of proposals; view inventory and bills |
+| `dosa` (and `admin`) | DOSA | `/dashboard/dosa` | Final approval of proposals, archive; view inventory and bills |
+
+Going to `/dashboard` sends each user to their own dashboard automatically.
+
+---
+
+## 🛡 How access control works
+
+Access is checked in **three layers**. If you add a page or API, make sure the right layer covers it.
+
+1. **`middleware.js`** runs before every `/dashboard/*` page and `/api/*` request. If you're not logged in, it sends you to `/login`. If you open another role's dashboard, it sends you back to your own. The mapping of folder to roles is `DASHBOARD_ACCESS` in `config/roles.js`.
+2. **A `layout.js` in each role folder** (e.g. `app/(protected)/dashboard/dosa/layout.js`) calls `requireRole(...)` from `config/requireRole.js`. This is a second check on the server, so a page stays protected even if the middleware is misconfigured.
+3. **Every API route and server action checks the role itself**, e.g. `if (session.user.role !== "gs_snt") return 401`. Middleware does **not** block API calls by role, so **never skip this check** in a new route. Where data belongs to a club or contingent, the route also checks that it belongs to *your* club or contingent.
+
+---
+
+## 🔄 Main workflows
+
+### Proposal approval
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                      Client (Browser)                   │
-│  ┌──────────┐  ┌──────────┐  ┌────────────────────────┐ │
-│  │  Public   │  │   Auth   │  │   Protected Dashboard  │ │
-│  │  Pages    │  │  (Login) │  │  (Role-Based Views)    │ │
-│  └────┬─────┘  └────┬─────┘  └────────┬───────────────┘ │
-└───────┼──────────────┼─────────────────┼─────────────────┘
-        │              │                 │
-        ▼              ▼                 ▼
-┌─────────────────────────────────────────────────────────┐
-│                   Next.js App Router                     │
-│  ┌──────────────┐  ┌──────────┐  ┌──────────────────┐   │
-│  │ Server       │  │Middleware│  │   API Routes      │   │
-│  │ Components   │  │(AuthZ)   │  │ /api/*            │   │
-│  └──────┬───────┘  └──────────┘  └────────┬──────────┘  │
-└─────────┼─────────────────────────────────┼──────────────┘
-          │                                 │
-          ▼                                 ▼
-┌──────────────────────────┐  ┌──────────────────────────┐
-│   PostgreSQL (11 Tables) │  │   Supabase (File Storage) │
-│   - users                │  │   - Proposal PDFs         │
-│   - councils             │  │   - Bill documents        │
-│   - clubs                │  │   - Event images          │
-│   - club_members         │  │   - Inventory bill files   │
-│   - club_projects        │  │                           │
-│   - events               │  │                           │
-│   - proposals            │  │                           │
-│   - proposal_logs        │  │                           │
-│   - bills                │  │                           │
-│   - inventory            │  │                           │
-│   - council_achievements │  │                           │
-└──────────────────────────┘  └──────────────────────────┘
+GS creates proposal (PDF, max 5 MB)
+        │
+        ▼
+ OFFICE_REVIEW ──office: FORWARD──▶ ADOSA_REVIEW ──adosa: FORWARD──▶ DOSA_REVIEW ──dosa: APPROVE──▶ APPROVED
+        │                                │                                 │
+        └──── any reviewer: REVERT ──────┴──▶ NEEDS_CORRECTION (GS edits & resubmits → back to OFFICE_REVIEW)
+        └──── any reviewer: REJECT ──────────▶ REJECTED
 ```
+
+Each reviewer can only act while the proposal is at **their** stage (enforced in `app/api/proposals/update/route.js`). Every step is recorded in `proposal_logs`, which drives the timeline on the proposal page.
+
+### Club member (POR) verification
+
+1. A **club head** adds a member by email. The member's status is `PENDING`.
+2. The club head sets the **tenure dates**. Status becomes `TENURE_ADDED`.
+3. The **GS (gs_snt)** approves or rejects it on *Verify PORs*. Status becomes `APPROVED` or `REJECTED`.
+4. The **student** can then download their POR certificate PDF from `/dashboard/student`.
+
+### IBCC (Inter-Batch Cultural Championship)
+
+- GS (S&T or Cult) creates **events** and **contingents**, and adds contingent leaders by email. Only students can be made contingent leaders, so staff and GS accounts are never overwritten.
+- Club heads can edit IBCC events assigned to their club.
+- GS Cult submits **scores** (with an optional judging sheet).
+- Contingent leaders can raise a **contention** on their own contingent's score. GS resolves it.
+- The public **leaderboard** and **schedule** are at `/ibcc/leaderboard` and `/ibcc/schedule`.
+
+---
+
+## 📁 Project structure
+
+```
+gymkhana_website/
+├── app/
+│   ├── (auth)/login/              # Login page
+│   ├── (public)/                  # Public website (no login needed)
+│   │   ├── page.js                # Home page
+│   │   ├── club/                  # cultural / sports / technical club pages
+│   │   ├── councils/              # Councils list + [id] detail
+│   │   ├── events/                # Events list + [eventId] detail
+│   │   ├── ibcc/                  # IBCC leaderboard & schedule
+│   │   ├── members/, contact/, constitution/, dev-team/
+│   ├── (protected)/               # Everything that needs login
+│   │   ├── layout.js              # Login check + sidebar
+│   │   └── dashboard/
+│   │       ├── page.js            # Sends each user to their own dashboard
+│   │       ├── general_secretary/ # gs_snt   (each role folder has a layout.js role check)
+│   │       ├── gs_cult/           # gs_cult
+│   │       ├── club_head/         # club_head
+│   │       ├── contingent_leader/ # contingent_leader
+│   │       ├── office/ adosa/ dosa/
+│   │       └── student/           # student
+│   ├── api/                       # API routes (see table below)
+│   ├── layout.js                  # Root layout (fonts, session provider)
+│   └── globals.css
+├── components/                    # Reusable UI (Navbar, Sidebar, forms, 3D backgrounds, ibcc/ ...)
+├── config/
+│   ├── roles.js                   # ⭐ Role names + which role can open which dashboard
+│   ├── requireRole.js             # Server helper used by role layouts
+│   ├── uploads.js                 # PDF upload validation
+│   ├── db.js                      # PostgreSQL connection pool + query()
+│   └── supabase.js                # Supabase storage client (server-side)
+├── context/AuthProvider.jsx       # Makes the session available to client components
+├── auth.js                        # Login rules (Google, @iiti.ac.in, DB lookup, role refresh)
+├── auth.config.js                 # Login page paths + session shape
+├── middleware.js                  # Login + role redirects for /dashboard
+├── next.config.mjs                # Security headers
+└── public/                        # Images and static files
+```
+
+---
+
+## 🔌 API endpoints
+
+All routes are under `app/api/`. "Who" is the role the route requires.
+
+| Endpoint | Method | Who | Purpose |
+|---|---|---|---|
+| `/api/auth/*` | — | anyone | Auth.js sign-in / sign-out / session |
+| `/api/proposals/create` | POST | `gs_snt` | Submit a proposal PDF |
+| `/api/proposals/edit` | PUT | creator | Fix and resubmit a proposal that is in `NEEDS_CORRECTION` |
+| `/api/proposals/update` | POST | `office`, `adosa`, `dosa` | Forward / approve / revert / reject at your stage |
+| `/api/events/create` | POST | `gs_snt` | Create an event (with images) |
+| `/api/events/update` | PUT | `gs_snt` | Edit an event |
+| `/api/events/[id]` | GET | anyone | Event details |
+| `/api/achievements/create` | POST | `gs_snt` | Add a council achievement |
+| `/api/achievements/[id]/edit` | PUT | `gs_snt` | Edit an achievement |
+| `/api/achievements/[id]` | DELETE | `gs_snt` | Delete an achievement |
+| `/api/inventory/add` · `edit` · `consume` · `delete` | POST · PUT · PUT · DELETE | `gs_snt` | Manage master inventory |
+| `/api/bills/upload` · `delete` | POST · DELETE | `gs_snt` | Manage the bill repository |
+| `/api/club/[clubId]/projects` | GET / POST | anyone / `club_head` (own club) | List / add club projects |
+| `/api/club/projects/[projectId]` | PATCH / DELETE | own club head, `gs_snt`, `office`, `adosa`, `dosa` | Update status / delete a project |
+| `/api/club/add-tenure/[memberId]` | POST | `club_head` (own club) | Set a member's tenure (sends them for GS approval) |
+| `/api/club/approve/[memberId]` · `reject/[memberId]` | POST | `gs_snt` | Approve / reject a member's POR |
+| `/api/club/remove-members/[memberId]` | DELETE | `club_head` (own club) | Remove a member |
+| `/api/por` | GET | `student` | Download your POR certificate PDF |
+
+Some features use **server actions** instead of API routes (files with `"use server"` at the top): `components/ibcc/actions.js`, `app/(protected)/dashboard/*/actions.js` and `app/api/club/*/…-actions.js`. They follow the same rule: each one checks the role first.
 
 ---
 
 ## 🗄️ Database Schema
 
-The application uses **PostgreSQL** with **11 tables**, **custom enums**, **foreign key constraints**, **triggers**, and **indexes**.
+> This section describes the main tables. The IBCC tables are listed at the end. If something here disagrees with the live database, the database wins. Please update this file when you change the schema.
+
+The application uses **PostgreSQL** with **11 core tables** (plus the IBCC tables), **custom enums**, **foreign key constraints**, **triggers**, and **indexes**.
 
 ### ER Diagram
 
@@ -520,7 +550,7 @@ erDiagram
 
 | Enum | Used In | Values |
 |---|---|---|
-| `app_role` | `users.role` | `club_head`, `gs`, `adosa`, `dosa`, `office`, `student` |
+| `app_role` | `users.role` | `student`, `club_head`, `gs_snt`, `gs_cult`, `contingent_leader`, `office`, `adosa`, `dosa` (must match `config/roles.js`) |
 | `council_enum` | `inventory.council` | Council identifiers |
 | `inventory_type` | `inventory.type` | Inventory item categories |
 | `inventory_status` | `inventory.status` | `AVAILABLE`, etc. |
@@ -538,174 +568,89 @@ erDiagram
 |---|---|---|---|
 | `idx_bills_entity_id` | `bills` | `entity_id` | Fast lookup of bills by linked entity |
 
----
+### IBCC tables
 
-## 📁 Project Structure
+Used by the Inter-Batch Cultural Championship pages. Columns are the ones the code uses.
 
-```
-gymkhana_website/
-├── app/
-│   ├── (auth)/                    # Authentication routes
-│   │   └── login/                 # Login page
-│   ├── (public)/                  # Public-facing pages
-│   │   ├── page.js                # Homepage
-│   │   ├── club/                  # Club details
-│   │   ├── councils/              # Council listings
-│   │   ├── events/                # Events listing + [eventId] detail
-│   │   ├── members/               # Members directory
-│   │   └── contact/               # Contact page
-│   ├── (protected)/               # Auth-required pages
-│   │   └── dashboard/
-│   │       ├── club_head/         # Club Head dashboard
-│   │       ├── general_secretary/ # GS dashboard (events, proposals, bills, etc.)
-│   │       ├── adosa/             # ADOSA dashboard
-│   │       ├── dosa/              # DOSA dashboard (archive, bills, files)
-│   │       ├── office/            # Office dashboard
-│   │       └── student/           # Student dashboard
-│   ├── api/                       # RESTful API routes
-│   │   ├── achievements/          # CRUD for achievements
-│   │   ├── bills/                 # Bill management
-│   │   ├── club/                  # Club data
-│   │   ├── events/                # Event management
-│   │   ├── inventory/             # Inventory management
-│   │   ├── por/                   # Positions of Responsibility
-│   │   └── proposals/             # Proposal management
-│   ├── layout.js                  # Root layout
-│   └── globals.css                # Global styles
-├── components/                    # Reusable React components
-│   ├── Galaxy.jsx                 # 3D galaxy background effect
-│   ├── Particles.jsx              # Particle animation system
-│   ├── Floatingline.jsx           # Animated floating lines
-│   ├── Councils.jsx               # Radial council menu
-│   ├── Clubs.jsx                  # Club showcase grid
-│   ├── Navbar.jsx                 # Navigation bar
-│   ├── Sidebar.jsx                # Dashboard sidebar
-│   ├── Footer.jsx                 # Site footer
-│   ├── MasterBillManager.jsx      # Bill management interface
-│   ├── InventoryList.jsx          # Inventory management
-│   └── ...                        # 25+ more components
-├── config/
-│   ├── db.js                      # PostgreSQL connection pool
-│   ├── supabase.js                # Supabase client setup
-│   └── queries/                   # Reusable SQL queries
-├── context/
-│   └── AuthProvider.jsx           # NextAuth session provider
-├── auth.js                        # NextAuth configuration
-├── auth.config.js                 # Auth callbacks & route protection
-├── middleware.js                   # Edge middleware for auth
-└── public/                        # Static assets
-```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Node.js** ≥ 18.x
-- **npm** ≥ 9.x
-- **PostgreSQL** database (local or hosted)
-- **Supabase** project (for file storage)
-
-### Installation
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/web-team-iiti/Gymkhana_website_2025.git
-cd Gymkhana_website_2025/gymkhana_website
-
-# 2. Install dependencies
-npm install
-
-# 3. Set up environment variables (see below)
-cp .env.example .env.local
-
-# 4. Run the development server
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) to view the application.
-
-### Available Scripts
-
-| Command | Description |
-|---|---|
-| `npm run dev` | Start dev server with Turbopack |
-| `npm run build` | Create production build |
-| `npm start` | Start production server |
-
----
-
-## 🔐 Environment Variables
-
-Create a `.env.local` file in the project root:
-
-```env
-# Database
-DATABASE_URL=postgresql://user:password@host:port/database
-
-# NextAuth
-AUTH_SECRET=your-random-secret-key
-NEXTAUTH_URL=http://localhost:3000
-
-# Supabase (File Storage)
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-```
-
----
-
-## 👥 Role-Based Access
-
-The application implements **multi-tier role-based access control (RBAC)** via NextAuth.js middleware:
-
-```
-Public (No Auth)          → Homepage, Events, Councils, Clubs, Contact
-│
-├── Student               → Personal dashboard
-├── Club Head             → Club management (inventory, members, projects)
-├── General Secretary     → Events, proposals, bills, achievements, inventory
-├── ADOSA                 → Bills review, file management, inventory oversight
-├── DOSA                  → Archive management, bills, files, inventory
-└── Office                → Administrative bills, files, inventory
-```
-
-Route protection is enforced at two levels:
-1. **Edge Middleware** — Intercepts requests before they reach the server
-2. **Server-side Auth Checks** — Validates session in server components and API routes
-
----
-
-## 🔌 API Endpoints
-
-| Endpoint | Methods | Description |
+| Table | Key columns | Purpose |
 |---|---|---|
-| `/api/achievements` | GET, POST, PUT, DELETE | Manage student/club achievements |
-| `/api/bills` | GET, POST, PUT | Bill submission and management |
-| `/api/club` | GET | Fetch club information |
-| `/api/events` | GET, POST, PUT, DELETE | Event CRUD operations |
-| `/api/inventory` | GET, POST, PUT, DELETE | Inventory management |
-| `/api/por` | GET | Positions of Responsibility |
-| `/api/proposals` | GET, POST, PUT | Proposal submission & tracking |
+| `ibcc_events` | `id`, `name`, `club_id`, `start_time`, `end_time`, `venue` | IBCC event schedule |
+| `ibcc_contingents` | `id`, `name` | Competing contingents (batches) |
+| `ibcc_contingent_leaders` | `contingent_id`, `user_id` (composite PK) | Which users lead which contingent |
+| `ibcc_scores` | `event_id`, `contingent_id` (unique together), `score`, `judging_sheet_url`, `submitted_by` | Score per contingent per event |
+| `ibcc_contentions` | `id`, `score_id`, `contingent_id`, `reason`, `status`, `resolution_notes` | Score disputes raised by contingent leaders |
+
+
+---
+
+## 🧰 Common tasks
+
+### Add a new user
+Login only works for emails already in `users`. Add them with SQL, e.g. in the Supabase SQL editor:
+
+```sql
+INSERT INTO users (id, name, email, role)
+VALUES (gen_random_uuid(), 'Full Name', 'someone@iiti.ac.in', 'student');
+```
+
+To make someone a **club head**, set their role to `club_head` **and** set `clubs.club_head_id` to their user id.
+
+### Change someone's role
+```sql
+UPDATE users SET role = 'office' WHERE email = 'someone@iiti.ac.in';
+```
+It takes effect within 5 minutes. The user doesn't need to log out.
+
+### Add a new role or dashboard
+1. Add the role to the database enum (`app_role`) if you use one.
+2. Add it to `ROLES`, `DASHBOARD_ACCESS` and `ROLE_HOME` in **`config/roles.js`**.
+3. Create `app/(protected)/dashboard/<folder>/layout.js` (copy an existing one, e.g. `dosa/layout.js`).
+4. Add its menu items to `MENU_ITEMS` in `components/Sidebar.jsx`.
+5. In every API route or server action the new role should use, add the role to its check.
+
+### Add a new API route safely
+- Start with `const session = await auth();` and return `401` unless `session.user.role` is allowed.
+- If the data belongs to a club or contingent, check it belongs to the caller (see `app/api/club/remove-members/[memberId]/route.js`).
+- Always use `$1, $2…` parameters in SQL. Never build SQL with string concatenation.
+- Don't send `error.message` back to the browser. Log it with `console.error` and return a generic message.
+- Validate uploads: use `readPdfUpload()` from `config/uploads.js` for PDFs.
+
+### Keep dependencies safe
+Run `npm audit` every now and then. Update `next` and `next-auth` when security fixes come out.
+
+---
+
+## 🩺 Troubleshooting
+
+| Problem | Likely cause |
+|---|---|
+| Login says *Access Denied* | The email isn't in `users`, or it isn't a verified `@iiti.ac.in` Google account |
+| Google error `redirect_uri_mismatch` | Add `<your-site>/api/auth/callback/google` to the OAuth client's redirect URIs |
+| `Please define DATABASE_URL` on start | `.env` is missing or in the wrong folder (it must be in `gymkhana_website/`) |
+| `npm run build` fails on `/ibcc/schedule` or similar | The build can't reach the database. Set a working `DATABASE_URL`. |
+| A user keeps getting sent back to their own dashboard | That's expected when they open another role's page. Check their `users.role` matches `config/roles.js`. |
+| *Unauthorized* on a GS action | The user's role must be exactly `gs_snt` |
+| Uploads fail | Check `SUPABASE_SERVICE_ROLE_KEY` and that the buckets exist: `proposals`, `inventory`, `event-images`, `achievement_images` |
 
 ---
 
 ## 🤝 Contributing
 
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/your-feature`)
-3. **Commit** your changes (`git commit -m 'Add some feature'`)
-4. **Push** to the branch (`git push origin feature/your-feature`)
-5. **Open** a Pull Request
+1. Create a branch: `git checkout -b feature/your-feature`
+2. Make your change and run it locally with `npm run dev`
+3. Commit with a clear message: `git commit -m "Add X to club head dashboard"`
+4. Push and open a Pull Request
+
+Before opening a PR, check that:
+- New pages are inside the right role folder (so they get its `layout.js` role check)
+- New API routes check the role (see [Add a new API route safely](#add-a-new-api-route-safely))
+- No secrets or `.env` files are committed
 
 ---
 
 ## 📄 License
 
-This project is developed and maintained by the **Web Team, IIT Indore** for the Student's Gymkhana.
-
----
+Developed and maintained by the **Web Team, IIT Indore** for the Student's Gymkhana.
 
 <div align="center">
 

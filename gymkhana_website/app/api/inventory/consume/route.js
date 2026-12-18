@@ -6,7 +6,7 @@ export async function PUT(req) {
     try {
         const session = await auth();
         // 1. Security: Only GS can consume items
-        if (!session || session.user.role !== 'gs') {
+        if (!session || session.user.role !== "gs_snt") {
             return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
         } 
         const { id } = await req.json(); 
@@ -19,4 +19,4 @@ export async function PUT(req) {
         console.error("Consume Error:", error);
         return NextResponse.json({ message: "Server Error" }, { status: 500 });
     }
-}
+}

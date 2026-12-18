@@ -1,79 +1,84 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth"; 
-import { query } from "@/config/db";
+import { auth } from "@/auth";
+import pool from "@/config/db";
+
+// Proposal approval chain:
+//   OFFICE_REVIEW --office--> ADOSA_REVIEW --adosa--> DOSA_REVIEW --dosa--> APPROVED
+// Any reviewer can also REVERT (back to the GS as NEEDS_CORRECTION) or REJECT,
+// but only while the proposal is at *their* stage.
+const WORKFLOW = {
+  office: {
+    stage: "OFFICE_REVIEW",
+    actions: { FORWARD: "ADOSA_REVIEW", REVERT: "NEEDS_CORRECTION", REJECT: "REJECTED" },
+  },
+  adosa: {
+    stage: "ADOSA_REVIEW",
+    actions: { FORWARD: "DOSA_REVIEW", REVERT: "NEEDS_CORRECTION", REJECT: "REJECTED" },
+  },
+  dosa: {
+    stage: "DOSA_REVIEW",
+    actions: { APPROVE: "APPROVED", FORWARD: "APPROVED", REVERT: "NEEDS_CORRECTION", REJECT: "REJECTED" },
+  },
+};
 
 export async function POST(req) {
+  const session = await auth();
+  if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+
+  const step = WORKFLOW[session.user.role];
+  if (!step) {
+    return NextResponse.json({ message: "Your role cannot review proposals." }, { status: 403 });
+  }
+
+  let body;
   try {
-    // 1. Check Authentication
-    const session = await auth();
-    if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ message: "Invalid request body" }, { status: 400 });
+  }
 
-    const body = await req.json();
-    const { proposalId, action, remark } = body;
-    const userId = session.user.id;
-    const userRole = session.user.role;
+  const { proposalId, action, remark } = body || {};
+  const newStage = step.actions[action];
 
-    // 2. Fetch the CURRENT stage from DB (Needed for the Log)
-    // We cannot assume the previous stage; we must look it up.
-    const currentPropResult = await query(
-      `SELECT current_stage FROM proposals WHERE id = $1`, 
-      [proposalId]
+  if (!proposalId || !newStage) {
+    return NextResponse.json({ message: "Invalid proposal or action." }, { status: 400 });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query("BEGIN");
+
+    // Only moves the proposal if it is still at this reviewer's stage
+    // (prevents skipping stages and acting on finished proposals).
+    const updated = await client.query(
+      `UPDATE proposals
+       SET current_stage = $1, updated_at = NOW()
+       WHERE id = $2 AND current_stage = $3`,
+      [newStage, proposalId, step.stage]
     );
 
-    if (currentPropResult.rows.length === 0) {
-      return NextResponse.json({ message: "Proposal not found" }, { status: 404 });
+    if (updated.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { message: "This proposal is not waiting for your review." },
+        { status: 409 }
+      );
     }
 
-    const previousStage = currentPropResult.rows[0].current_stage;
-    let newStage = previousStage; // Default to no change
-
-    // 3. Determine New Stage based on Role & Action
-    
-    // --- OFFICE LOGIC ---
-    if (userRole === 'office') {
-      if (action === 'FORWARD') newStage = 'ADOSA_REVIEW';    // Next Step
-      if (action === 'REVERT') newStage = 'NEEDS_CORRECTION'; // Back to GS
-      if (action === 'REJECT') newStage = 'REJECTED';         // End
-    }
-
-    // --- ADOSA LOGIC ---
-    else if (userRole === 'adosa') {
-      if (action === 'FORWARD') newStage = 'DOSA_REVIEW';     // Next Step
-      if (action === 'REVERT') newStage = 'NEEDS_CORRECTION'; // Back to GS (as per your request)
-      if (action === 'REJECT') newStage = 'REJECTED';         // End
-    }
-
-    // --- DOSA LOGIC ---
-    else if (userRole === 'dosa') {
-      // DOSA usually 'APPROVES' rather than 'FORWARDS', but we handle both keywords just in case
-      if (action === 'APPROVE' || action === 'FORWARD') newStage = 'APPROVED'; 
-      if (action === 'REVERT') newStage = 'NEEDS_CORRECTION'; // Back to GS
-      if (action === 'REJECT') newStage = 'REJECTED';         // End
-    }
-
-    // Security Fallback: If stage didn't change (e.g., unauthorized role tried to act), stop.
-    if (newStage === previousStage) {
-       return NextResponse.json({ message: "No valid status change for this role." }, { status: 400 });
-    }
-
-    // 4. Update Proposal Table
-    await query(
-      `UPDATE proposals SET current_stage = $1, updated_at = NOW() WHERE id = $2`,
-      [newStage, proposalId]
-    );
-
-    // 5. Add Log Entry (Timeline)
-    // We use 'previousStage' (fetched from DB) and 'newStage' (calculated above)
-    await query(
+    await client.query(
       `INSERT INTO proposal_logs (proposal_id, action_by, action, remark, previous_stage, new_stage)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [proposalId, userId, action, remark, previousStage, newStage]
+      [proposalId, session.user.id, action, remark || null, step.stage, newStage]
     );
 
+    await client.query("COMMIT");
     return NextResponse.json({ message: "Updated successfully" });
-
   } catch (error) {
-    console.error("Update Error:", error);
+    await client?.query("ROLLBACK").catch(() => {});
+    console.error("Proposal Update Error:", error);
     return NextResponse.json({ message: "Server Error" }, { status: 500 });
+  } finally {
+    client?.release();
   }
 }

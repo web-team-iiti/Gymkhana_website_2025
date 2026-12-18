@@ -7,7 +7,7 @@ export async function PUT(req) {
         const session = await auth();
 
         // 1. Check Role
-        if (!session || session.user.role !== 'gs') {
+        if (!session || session.user.role !== "gs_snt") {
             return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
         }
 
@@ -41,4 +41,4 @@ export async function PUT(req) {
         console.error("Edit Error:", error);
         return NextResponse.json({ message: "Error", error: error.message }, { status: 500 });
     }
-}
+}

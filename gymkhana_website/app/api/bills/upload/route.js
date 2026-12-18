@@ -15,7 +15,7 @@ export async function POST(req) {
         const session = await auth();
 
         // 1. FIX: Check for the correct full role name
-        if (!session || session.user.role !== 'gs') {
+        if (!session || session.user.role !== "gs_snt") {
             return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
         }
 
@@ -77,4 +77,4 @@ export async function POST(req) {
         console.error("FULL UPLOAD ERROR:", error);
         return NextResponse.json({ message: "Server Error", error: error.message }, { status: 500 });
     }
-}
+}

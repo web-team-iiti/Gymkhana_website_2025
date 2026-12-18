@@ -4,11 +4,11 @@ import { query } from "@/config/db";
 
 export async function POST(req, { params }) {
   const session = await auth();
-  if (!session || session.user.role !== "gs") {
+  if (!session || session.user.role !== "gs_snt") {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const { memberId } = params;
+  const { memberId } = await params;
 
   const sql = `
     UPDATE club_members

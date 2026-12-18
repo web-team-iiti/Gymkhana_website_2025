@@ -8,7 +8,7 @@ export async function DELETE(req) {
         const session = await auth();
 
         // 1. Check Role
-        if (!session || session.user.role !== 'gs') {
+        if (!session || session.user.role !== "gs_snt") {
             return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
         }
         const { id } = await req.json();
@@ -40,4 +40,4 @@ export async function DELETE(req) {
         console.error("Delete Error:", error);
         return NextResponse.json({ message: "Error", error: error.message }, { status: 500 });
     }
-}
+}

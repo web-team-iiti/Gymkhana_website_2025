@@ -6,8 +6,8 @@ export async function POST(req) {
   try {
     const session = await auth();
 
-    // 1. Security Check: Ensure role matches your DB ('general_secretary')
-    if (!session || session.user.role !== 'gs') {
+    // 1. Security Check: only the GS (gs_snt) can add inventory
+    if (!session || session.user.role !== "gs_snt") {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
@@ -58,4 +58,4 @@ export async function POST(req) {
     console.error("Inventory Add Error:", error);
     return NextResponse.json({ message: "Server Error", error: error.message }, { status: 500 });
   }
-}
+}
