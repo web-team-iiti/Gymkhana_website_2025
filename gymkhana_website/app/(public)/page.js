@@ -2,7 +2,7 @@ import React from "react";
 import { query } from "@/config/db"; // Import DB connection
 import Announcements from "@/components/Announcements";
 import Clubs from "@/components/Clubs";
-import RadialMenu from "@/components/Councils";
+import HeroVideo from "@/components/HeroVideo";
 import UpcomingEvents from "@/components/NewsEvents";
 import IBCCPodiumHome from "@/components/ibcc/IBCCPodiumHome";
 import LatestAchievements from "@/components/LatestAchievements";
@@ -41,16 +41,6 @@ async function getLatestAchievements() {
     return res.rows;
   } catch (error) {
     console.error("Failed to fetch latest achievements:", error);
-    return [];
-  }
-}
-
-async function getCouncils() {
-  try {
-    const sql = "SELECT id, name FROM councils";
-    const res = await query(sql);
-    return res.rows;
-  } catch (error) {
     return [];
   }
 }
@@ -120,7 +110,6 @@ async function getAnnouncements() {
 const Page = async () => {
   const events = await getHomeEvents();
   const achievements = await getLatestAchievements();
-  const dbCouncils = await getCouncils();
   const leaderboard = await getIBCCLeaderboard();
   const liveEvent = await getLiveIBCCEvent();
   const announcements = await getAnnouncements();
@@ -128,7 +117,10 @@ const Page = async () => {
   return (
     <div>
       {/* Radial Menu */}
-      <RadialMenu dbCouncils={dbCouncils} />
+      {/* <RadialMenu dbCouncils={dbCouncils} /> */}
+
+      {/* Full-screen looping hero video */}
+      <HeroVideo />
 
       {/* 🌌 Unified Galaxy Wrapper */}
       <div className="relative w-full overflow-hidden bg-gray-950">

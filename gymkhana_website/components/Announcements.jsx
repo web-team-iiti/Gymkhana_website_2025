@@ -127,12 +127,10 @@ const Announcements = ({ announcements = [] }) => {
                       {String(index + 1).padStart(2, "0")}/
                     </span>
 
-                    {/* Heading - always visible */}
                     <h3 className="text-2xl font-bold leading-tight text-blue-900 transition-colors duration-300 group-data-[active=true]:text-white sm:text-4xl">
                       {title}
                     </h3>
 
-                    {/* Details (revealed when active) */}
                     <div className="pointer-events-none mt-4 translate-y-2 opacity-0 transition-all duration-300 group-data-[active=true]:pointer-events-auto group-data-[active=true]:translate-y-0 group-data-[active=true]:opacity-100">
                       <p className="max-w-md text-sm leading-6 text-neutral-200 sm:text-base">
                         {description}

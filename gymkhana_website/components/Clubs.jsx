@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -430,6 +430,9 @@ const CoverCard = ({ club, index, pos }) => {
   const x = useTransform(d, (v) => `${v * FLOW_STEP}%`);
   const scale = useTransform(d, (v) => Math.max(1 - Math.abs(v) * 0.16, 0.55));
   const opacity = useTransform(d, (v) => Math.max(1 - Math.abs(v) * 0.3, 0));
+  const pointerEvents = useTransform(d, (v) =>
+    Math.abs(v) < 1 / 0.3 ? "auto" : "none",
+  );
   const rotateY = useTransform(d, (v) => Math.max(Math.min(v * -28, 50), -50));
   const filter = useTransform(
     d,
@@ -443,6 +446,7 @@ const CoverCard = ({ club, index, pos }) => {
         x,
         scale,
         opacity,
+        pointerEvents,
         rotateY,
         filter,
         zIndex,
@@ -493,27 +497,37 @@ const CoverFlow = () => {
     position.set(Math.min(Math.max(index, 0), n - 1));
   };
 
-  const onWheel = (event) => {
-    const delta =
-      Math.abs(event.deltaX) > Math.abs(event.deltaY)
-        ? event.deltaX
-        : event.deltaY;
-    const deltaScale =
-      event.deltaMode === 1
-        ? 16
-        : event.deltaMode === 2
-          ? window.innerHeight
-          : 1;
-    const nextPosition = position.get() + (delta * deltaScale) / 220;
+  const stageRef = useRef(null);
 
-    if (
-      (delta > 0 && position.get() < n - 1) ||
-      (delta < 0 && position.get() > 0)
-    ) {
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const cards = stage.querySelectorAll("[data-cover-card]");
+
+    const onWheel = (event) => {
+      // A non-passive native listener lets us cancel the page's wheel scroll.
       event.preventDefault();
+      const delta =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.deltaY;
+      const deltaScale =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? window.innerHeight
+            : 1;
+      const nextPosition = position.get() + (delta * deltaScale) / 220;
+
       position.set(Math.min(Math.max(nextPosition, 0), n - 1));
-    }
-  };
+    };
+
+    cards.forEach((card) =>
+      card.addEventListener("wheel", onWheel, { passive: false }),
+    );
+    return () =>
+      cards.forEach((card) => card.removeEventListener("wheel", onWheel));
+  }, [position, n]);
 
   const active = FLOW[current] ?? FLOW[0];
   const cat = CATS[active.tag];
@@ -522,7 +536,6 @@ const CoverFlow = () => {
     <section className="relative h-screen">
       <motion.div
         style={{ backgroundColor }}
-        onWheel={onWheel}
         className="sticky top-0 h-screen overflow-hidden text-gray-900"
       >
         {/* accent glow behind the centred card */}
@@ -558,7 +571,10 @@ const CoverFlow = () => {
         </div>
 
         {/* stage */}
-        <div className="absolute inset-0 select-none">
+        <div
+          ref={stageRef}
+          className="pointer-events-none absolute inset-0 select-none"
+        >
           {FLOW.map((club, i) => (
             <CoverCard key={club.id} club={club} index={i} pos={pos} />
           ))}
@@ -738,31 +754,31 @@ const ClubBento = () => {
           </div>
         </div>
 
-      {/* 🟢 Filter Buttons - Mobile Optimized (flex-wrap) */}
-      <div className="flex flex-wrap justify-center gap-2 md:gap-4 mb-8 px-4">
-        {["ALL", "TECHNICAL", "SPORTS", "CULTURAL"].map((cat) => (
-          <motion.button
-            key={cat}
-            type="button"
-            aria-pressed={filter === cat}
-            whileHover={{ scale: 1.05, y: -5 }}
-            whileTap={{ scale: 0.9, y: 5 }}
-            transition={{ type: "spring", stiffness: 600, damping: 20 }}
-            onClick={() => {
-              setFilter(cat);
-              setExpanded(false);
-            }}
-            className={`cursor-pointer rounded-full border px-2 py-1 text-xs font-semibold shadow-sm transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a75c4e] sm:px-4 md:px-5 md:py-2 md:text-sm
+        {/* 🟢 Filter Buttons - Mobile Optimized (flex-wrap) */}
+        <div className="flex flex-wrap justify-center gap-2 md:gap-4 mb-8 px-4">
+          {["ALL", "TECHNICAL", "SPORTS", "CULTURAL"].map((cat) => (
+            <motion.button
+              key={cat}
+              type="button"
+              aria-pressed={filter === cat}
+              whileHover={{ scale: 1.05, y: -5 }}
+              whileTap={{ scale: 0.9, y: 5 }}
+              transition={{ type: "spring", stiffness: 600, damping: 20 }}
+              onClick={() => {
+                setFilter(cat);
+                setExpanded(false);
+              }}
+              className={`cursor-pointer rounded-full border px-2 py-1 text-xs font-semibold shadow-sm transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a75c4e] sm:px-4 md:px-5 md:py-2 md:text-sm
               ${
                 filter === cat
                   ? "border-[#b96f65] bg-[#b96f65] text-white"
                   : "border-[#d9ccc3] bg-[#fffefd] text-[#263f4b] hover:border-[#b96f65] hover:bg-[#fff3e8]"
               }`}
-          >
-            {cat}
-          </motion.button>
-        ))}
-      </div>
+            >
+              {cat}
+            </motion.button>
+          ))}
+        </div>
 
         {/* bento grid */}
         <motion.div
