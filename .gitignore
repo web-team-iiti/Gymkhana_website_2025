@@ -1,0 +1,5 @@
+# Track only the website and the root README; everything else here is local.
+/*
+!/.gitignore
+!/README.md
+!/gymkhana_website/
