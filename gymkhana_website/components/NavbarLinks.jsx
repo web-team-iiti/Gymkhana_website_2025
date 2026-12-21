@@ -1,213 +1,158 @@
-import React, { useState } from "react";
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/animations/useReducedMotion";
+
+// Main navigation items. Dropdowns follow the "Overlay · Clubs menu" and
+// "Overlay · IBCC menu" frames: white panel, eyebrow title, item + subtitle.
+export const MENUS = {
+  councils: {
+    title: "Councils",
+    items: [
+      { label: "Technical", sub: "Science and Technology Council", href: "/councils/technical" },
+      { label: "Sports", sub: "Sports Council", href: "/councils/sports" },
+      { label: "Cultural", sub: "Cultural Council", href: "/councils/cultural" },
+      { label: "All councils", sub: "Academic, Outreach and more", href: "/#councils" },
+    ],
+  },
+  clubs: {
+    title: "Clubs",
+    items: [
+      { label: "Technical clubs", sub: "Science and Technology Council", href: "/club/technical" },
+      { label: "Cultural clubs", sub: "Cultural Council", href: "/club/cultural" },
+      { label: "Sports clubs", sub: "Sports Council", href: "/club/sports" },
+    ],
+  },
+  ibcc: {
+    title: "IBCC",
+    items: [
+      { label: "Leaderboard", sub: "Current standings", href: "/ibcc/leaderboard" },
+      { label: "Schedule", sub: "Fixtures and venues", href: "/ibcc/schedule" },
+    ],
+  },
+};
+
+const NavItem = ({ href, active, children, onClick }) => (
+  <li className="relative flex">
+    <Link
+      href={href}
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={`flex w-full items-center py-2 md:py-0 ${active ? "font-semibold" : "text-white/90 hover:text-white"}`}
+    >
+      {children}
+    </Link>
+    {active && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-[3px] bg-white md:block" />}
+  </li>
+);
+
+const Dropdown = ({ id, active, open, setOpen, closeAll }) => {
+  const menu = MENUS[id];
+  const reduce = useReducedMotion();
+  const isOpen = open === id;
+
+  return (
+    <li
+      className="relative flex flex-col md:flex-row"
+      onMouseEnter={() => window.matchMedia("(min-width: 768px)").matches && setOpen(id)}
+      onMouseLeave={() => window.matchMedia("(min-width: 768px)").matches && setOpen(null)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen(isOpen ? null : id)}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        className={`flex items-center gap-1 py-2 text-left md:py-0 ${active ? "font-semibold" : "text-white/90 hover:text-white"}`}
+      >
+        {menu.title}
+        <span aria-hidden="true" className={`text-[10px] transition-transform ${isOpen ? "rotate-180" : ""}`}>▾</span>
+      </button>
+      {active && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 hidden h-[3px] bg-white md:block" />}
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
+            className="z-50 md:absolute md:left-0 md:top-full md:w-72 md:pt-0"
+          >
+            <div className="mb-2 border-l-2 border-white/30 pl-4 md:mb-0 md:rounded-b-[4px] md:border md:border-line md:bg-white md:p-2 md:pl-2 md:text-ink md:shadow-xl md:shadow-navy/15">
+              <p className="eyebrow hidden px-3 pb-1 pt-2 text-muted md:block">{menu.title}</p>
+              <ul>
+                {menu.items.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={closeAll}
+                      className="block rounded-[3px] px-0 py-2 md:px-3 md:hover:bg-pale"
+                    >
+                      <span className="block text-[15px] font-semibold">
+                        {item.label} <span aria-hidden="true">→</span>
+                      </span>
+                      <span className="block text-xs text-white/70 md:text-muted">{item.sub}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
+  );
+};
 
 const NavbarLinks = ({ setIsMenuOpen }) => {
   const pathname = usePathname();
-  const [openDropdown, setOpenDropdown] = useState(null);
+  const [open, setOpen] = useState(null);
+  const rootRef = useRef(null);
 
   const isActive = (path) => pathname === path;
-  const isClubActive = pathname.startsWith("/club");
-  const isIBCCActive = pathname.startsWith("/ibcc");
-
-  const getItemStyles = (active) =>
-    active
-      ? "bg-white/20 text-white border border-white/25 shadow-sm rounded-full uppercase tracking-wider font-[Outfit,sans-serif] font-bold"
-      : "text-slate-200 hover:text-white hover:bg-white/10 font-[Outfit,sans-serif] transition-all duration-200 font-medium rounded-full uppercase tracking-wider";
-
-  const closeMenus = () => {
-    setOpenDropdown(null);
-    setIsMenuOpen(false);
+  const closeAll = () => {
+    setOpen(null);
+    setIsMenuOpen?.(false);
   };
 
-  const toggleDropdown = (name) => {
-    setOpenDropdown(openDropdown === name ? null : name);
-  };
-
-  const navItemBase =
-    "flex items-center justify-between w-full md:w-auto px-3 sm:px-3.5 py-1.5 rounded-full text-xs lg:text-[13px] transition-all duration-200";
+  // Close dropdowns on outside click / Escape
+  useEffect(() => {
+    const onDown = (e) => {
+      const nav = rootRef.current?.closest("nav");
+      if (nav && !nav.contains(e.target)) setOpen(null);
+    };
+    const onKey = (e) => e.key === "Escape" && setOpen(null);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   return (
     <>
-      <li>
-        <Link
-          href="/"
-          onClick={() => setIsMenuOpen(false)}
-          className={`${navItemBase} ${getItemStyles(isActive("/"))}`}
-        >
-          Home
-        </Link>
-      </li>
-
-      <li>
-        <Link
-          href="/members"
-          onClick={() => setIsMenuOpen(false)}
-          className={`${navItemBase} ${getItemStyles(isActive("/members"))}`}
-        >
-          Members
-        </Link>
-      </li>
-      <li>
-        <Link
-          href="/constitution"
-          onClick={() => setIsMenuOpen(false)}
-          className={`${navItemBase} ${getItemStyles(isActive("/constitution"))}`}
-        >
-          Constitution
-        </Link>
-      </li>
-
-      {/* Club Dropdown */}
-      <li className="relative group w-full md:w-auto">
-        <button
-          onClick={() => toggleDropdown("clubs")}
-          className={`${navItemBase} ${getItemStyles(isClubActive)}`}
-        >
-          <span>Clubs</span>
-          <svg
-            className={`w-2.5 h-2.5 ms-2.5 transition-transform duration-300 ${
-              openDropdown === "clubs" ? "rotate-180" : "rotate-0"
-            }`}
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 10 6"
-          >
-            <path
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="m1 1 4 4 4-4"
-            />
-          </svg>
-        </button>
-
-        <div
-          className={`relative w-full overflow-hidden transition-all duration-300 ease-in-out ${
-            openDropdown === "clubs"
-              ? "mt-2 max-h-96 opacity-100"
-              : "max-h-0 opacity-0 md:max-h-0"
-          } md:absolute md:left-0 md:top-full md:z-10 md:mt-2 md:w-52 md:rounded-2xl md:bg-[#0d2234] md:p-1.5 md:shadow-xl md:ring-1 md:ring-amber-300/10 md:backdrop-blur-md md:border md:border-white/10`}
-        >
-          <ul className="ml-2 space-y-1 rounded-lg border-l-2 border-amber-300/30 py-2 pl-2 md:ml-0 md:border-0 md:py-0 md:pl-0">
-            <li>
-              <Link
-                href="/club/technical"
-                onClick={closeMenus}
-                className={`block px-3.5 py-2 rounded-lg text-sm transition-all duration-150 ${getItemStyles(
-                  isActive("/club/technical"),
-                )}`}
-              >
-                Technical Clubs
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/club/cultural"
-                onClick={closeMenus}
-                className={`block px-3.5 py-2 rounded-lg text-sm transition-all duration-150 ${getItemStyles(
-                  isActive("/club/cultural"),
-                )}`}
-              >
-                Cultural Clubs
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/club/sports"
-                onClick={closeMenus}
-                className={`block px-3.5 py-2 rounded-lg text-sm transition-all duration-150 ${getItemStyles(
-                  isActive("/club/sports"),
-                )}`}
-              >
-                Sports Clubs
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </li>
-
-      <li>
-        <Link
-          href="/events"
-          onClick={() => setIsMenuOpen(false)}
-          className={`${navItemBase} ${getItemStyles(isActive("/events"))}`}
-        >
-          Events
-        </Link>
-      </li>
-
-      {/* IBCC Dropdown (Mobile Only) */}
-      <li className="relative group w-full md:hidden">
-        <button
-          onClick={() => toggleDropdown("ibcc")}
-          className={`${navItemBase} ${getItemStyles(isIBCCActive)}`}
-        >
-          <span>IBCC</span>
-          <svg
-            className={`w-2.5 h-2.5 ms-2.5 transition-transform duration-300 ${
-              openDropdown === "ibcc" ? "rotate-180" : "rotate-0"
-            }`}
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 10 6"
-          >
-            <path
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="m1 1 4 4 4-4"
-            />
-          </svg>
-        </button>
-
-        <div
-          className={`relative w-full overflow-hidden transition-all duration-300 ease-in-out ${
-            openDropdown === "ibcc"
-              ? "mt-2 max-h-96 opacity-100"
-              : "max-h-0 opacity-0"
-          }`}
-        >
-          <ul className="ml-2 space-y-1 rounded-lg border-l-2 border-amber-300/30 py-2 pl-2">
-            <li>
-              <Link
-                href="/ibcc/leaderboard"
-                onClick={closeMenus}
-                className={`block px-3.5 py-2 rounded-lg text-sm transition-all duration-150 ${getItemStyles(
-                  isActive("/ibcc/leaderboard"),
-                )}`}
-              >
-                Leaderboard
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/ibcc/schedule"
-                onClick={closeMenus}
-                className={`block px-3.5 py-2 rounded-lg text-sm transition-all duration-150 ${getItemStyles(
-                  isActive("/ibcc/schedule"),
-                )}`}
-              >
-                Schedule
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </li>
-
-      <li>
-        <Link
-          href="/contact"
-          onClick={() => setIsMenuOpen(false)}
-          className={`${navItemBase} ${getItemStyles(isActive("/contact"))}`}
-        >
-          Contact
-        </Link>
-      </li>
+      <NavItem href="/" active={isActive("/")} onClick={closeAll}>
+        <span ref={rootRef}>Home</span>
+      </NavItem>
+      <Dropdown id="councils" active={pathname.startsWith("/councils")} open={open} setOpen={setOpen} closeAll={closeAll} />
+      <Dropdown id="clubs" active={pathname.startsWith("/club")} open={open} setOpen={setOpen} closeAll={closeAll} />
+      <NavItem href="/events" active={pathname.startsWith("/events")} onClick={closeAll}>
+        Events
+      </NavItem>
+      <Dropdown id="ibcc" active={pathname.startsWith("/ibcc")} open={open} setOpen={setOpen} closeAll={closeAll} />
+      <NavItem href="/members" active={isActive("/members")} onClick={closeAll}>
+        Members
+      </NavItem>
+      <NavItem href="/constitution" active={isActive("/constitution")} onClick={closeAll}>
+        Constitution
+      </NavItem>
+      <NavItem href="/contact" active={isActive("/contact")} onClick={closeAll}>
+        Contact
+      </NavItem>
     </>
   );
 };

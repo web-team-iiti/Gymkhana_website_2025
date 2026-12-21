@@ -1,343 +1,330 @@
 "use client";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-/* A major attraction of IITI is its eminent faculty members and flexible education system. The faculty at IITI is one of the best among Indian professional institutes. The faculty members are excellent teachers and mentors and have many achievements in their fields. Most of our professors are researchers themselves and are deeply connected to their subjects of interest, says a student. It is this attitude of our professors that really makes them special and attractive to our students. Student Gymkhana is the student organization of IIT Indore. The Senate consists of two branches namely the Executive and the Councillors. The elected representatives of the students strive to promote growth and leadership among the students by helping them maximize their talents by coordinating various programs. To promote co-curricular activities and interests. Gymkhana has a number of clubs and groups dedicated to the interests of the students. */
+/*
+  Our councils: expanding panels (Figma redesign, option C).
 
-// --- 1. Custom CSS ---
-const customStyles = `
-  @keyframes waveMove {
-    0% {
-      mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 80%, transparent 100%);
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 80%, transparent 100%);
-      background-position: 0 0, 0% 50%;
-    }
-    100% {
-      mask-image: linear-gradient(90deg, transparent 30%, black 60%, transparent 90%);
-      -webkit-mask-image: linear-gradient(90deg, transparent 30%, black 60%, transparent 90%);
-      background-position: 48px 0, 100% 50%;
-    }
-  }
+  Desktop (lg+): five tall panels in a row. The active panel grows (flex-grow,
+  450ms) to show the logo, description and CTA; the others collapse to 150px
+  strips with logo and vertical name. Hover / keyboard focus opens a panel.
+  The panels auto-cycle every 6s until the user interacts, and pause while the
+  section is off-screen. Reduced motion: no auto-cycle, no easing.
 
-  @keyframes colorShift {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
+  Mobile / tablet: vertical accordion, tap a council to open it.
+*/
 
-  @keyframes pulseGlow {
-    0% { filter: brightness(0.9); }
-    50% { filter: brightness(1.3); }
-    100% { filter: brightness(0.9); }
-  }
-
-  @keyframes orbit-cw {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-
-  @keyframes orbit-ccw {
-    from { transform: rotate(360deg); }
-    to { transform: rotate(0deg); }
-  }
-
-  /* Mobile Float Animation */
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-6px); }
-  }
-
-  .glow-text {
-    text-shadow: 0 0 6px currentColor, 0 0 15px currentColor;
-  }
-`;
-
-// --- 2. Node Data ---
 const councils = [
   {
     id: 1,
-    color: "#48bb78", // Green
-    icon: "snt.jpg",
-    angle: 18,
+    color: "#1f7a4d",
+    icon: "/snt.jpg",
     title: "Science and Technology Council",
-    description: "The SnT Council of IIT Indore is a community of science and technology enthusiasts who love to explore the unthinkable.",
+    shortTitle: "Science & Tech",
+    short: "Technical clubs, hackathons and project funding.",
   },
   {
     id: 2,
-    color: "#fcd34d", // Yellow
-    icon: "acad.jpg",
-    angle: 90, // Top
+    color: "#a66a00",
+    icon: "/acad.jpg",
     title: "Academic Council",
-    description: "The Academics Council has been trusted with the responsibility of managing executive activities in two of the most crucial aspects of student life - Academics and Career.",
+    shortTitle: "Academic",
+    short: "Academic affairs, feedback and student mentorship.",
   },
   {
     id: 3,
-    color: "#63b3ed", // Blue
-    icon: "gym.jpg",
-    angle: 162,
+    color: "#1e6fb8",
+    icon: "/gym.jpg",
     title: "Sports Council",
-    description: "The Sports Council is the voice and face of IIT Indore sports community, responsible for management and conduction of all sporting events in the campus.",
+    shortTitle: "Sports",
+    short: "Sports clubs, inter-IIT teams and campus leagues.",
   },
   {
     id: 4,
-    color: "#f87171", // Red
-    icon: "cult.jpg",
-    angle: 234,
+    color: "#b33a3a",
+    icon: "/cult.jpg",
     title: "Cultural Council",
-    description: "The Cultural Council of IIT Indore orchestrates a diverse array of cultural events throughout the year, fostering artistic expression and community engagement.",
+    shortTitle: "Cultural",
+    short: "Music, dance, drama, fine arts and literary clubs.",
   },
   {
     id: 5,
-    color: "#a855f7", // Purple 
-    icon: "alumni.jpeg",
-    angle: 306,
+    color: "#6b3fa0",
+    icon: "/alumni.jpeg",
     title: "Outreach and Alumni Council",
-    description: "The Outreach and Alumni Council acts as a bridge between the institute, its alumni network, and external organizations to foster long-term relationships and brand building.",
+    shortTitle: "Outreach & Alumni",
+    short: "Alumni connect, outreach and community initiatives.",
   },
 ];
 
-// --- 3. Connector (Desktop Only) ---
-const Connector = ({ angle, hexColor }) => {
-  const dotSize = 4;
-  const dotSpacing = 12;
-  const waveSpeed = 3;
-  const pulseSpeed = 2.5;
-  const dottedPattern = `repeating-radial-gradient(circle, ${hexColor} 0 ${dotSize / 2}px, transparent ${dotSize / 2}px ${dotSpacing}px)`;
-  const gradient = `linear-gradient(90deg, ${hexColor}, ${hexColor}aa, ${hexColor}50)`;
+const NAVY = "#07234b";
+const EASE = "cubic-bezier(.3,.7,.2,1)"; // smooth ease-out for the width change
+const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";
+const CYCLE_MS = 6000;
 
+const styles = `
+  .council-row { --council-collapsed: 112px; --council-open: 460px; }
+  @media (min-width: 1280px) { .council-row { --council-collapsed: 150px; --council-open: 600px; } }
+
+  /* Width: the hovered panel grows, the others shrink */
+  .council-panel { transition: flex-grow 650ms ${EASE}, flex-basis 650ms ${EASE}, box-shadow 650ms ${EASE}; }
+
+  /* Collapsed face fades out quickly, comes back with a short delay */
+  .council-collapsed { transition: opacity 300ms ease 250ms; }
+  .council-open .council-collapsed { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+
+  /* Open face: gradient wipes in from the left while the panel grows; on close it fades out */
+  @keyframes councilWipe { from { clip-path: inset(0 100% 0 0 round 20px); } to { clip-path: inset(0 0 0 0 round 20px); } }
+  .council-expanded { pointer-events: none; opacity: 0; transition: opacity 450ms ease; }
+  .council-open .council-expanded { pointer-events: auto; opacity: 1; transition: opacity 150ms ease; animation: councilWipe 650ms ${EASE} both; }
+
+  /* Open content reveals in sequence (delay set per item with --d) */
+  .council-reveal { opacity: 0; transform: translateY(18px); transition: opacity 200ms ease, transform 200ms ease; }
+  .council-open .council-reveal { opacity: 1; transform: none; transition: opacity 450ms ease var(--d, 0ms), transform 600ms ${EASE_OUT} var(--d, 0ms); }
+  .council-num { opacity: 0; transform: translateX(-28px); transition: opacity 200ms ease, transform 200ms ease; }
+  .council-open .council-num { opacity: 1; transform: none; transition: opacity 500ms ease 200ms, transform 700ms ${EASE_OUT} 200ms; }
+  .council-logo { opacity: 0; transform: scale(.55) rotate(-25deg); transition: opacity 200ms ease, transform 200ms ease; }
+  .council-open .council-logo { opacity: 1; transform: none; transition: opacity 400ms ease 280ms, transform 800ms cubic-bezier(.34,1.56,.64,1) 280ms; }
+
+  @keyframes councilRings { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .council-rings { animation: councilRings 60s linear infinite; }
+
+`;
+
+// Animations always play (Windows "Animation effects" off would otherwise
+// switch them off). Kept as a hook so it can be changed in one place.
+function usePrefersReducedMotion() {
+  return false;
+}
+
+function Logo({ src, alt, size, ring, ringWidth = 2, glow = false }) {
+  return (
+    <span
+      className="block shrink-0 overflow-hidden rounded-full bg-white"
+      style={{
+        width: size,
+        height: size,
+        boxShadow: `0 0 0 ${ringWidth}px ${ring}${glow ? `, 0 14px 30px -8px rgba(7,35,75,0.45)` : ""}`,
+      }}
+    >
+      <img src={src} alt={alt} className="h-full w-full object-cover" />
+    </span>
+  );
+}
+
+function Cta({ href, label = "Explore council", tabIndex }) {
+  return (
+    <Link
+      href={href}
+      tabIndex={tabIndex}
+      className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-navy transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+    >
+      {label} <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
+// --- Desktop panel ---
+function Panel({ council, index, open, onActivate }) {
+  const num = String(index + 1).padStart(2, "0");
   return (
     <div
-      className="absolute w-[300px] h-[300px] origin-center top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-      style={{ transform: `rotate(${-angle}deg)` }}
+      className={`council-panel relative min-w-0 overflow-hidden rounded-[20px] ${open ? "council-open" : ""}`}
+      style={{
+        flexGrow: open ? 1 : 0,
+        flexBasis: "var(--council-collapsed)",
+        flexShrink: 0,
+        boxShadow: open ? `0 24px 48px -12px ${council.color}59` : "none",
+      }}
+      onMouseEnter={onActivate}
+      onFocus={onActivate}
     >
-      <div className="absolute left-1/2 top-1/2 -translate-y-1/2 pointer-events-none" style={{ width: "150px", height: `${dotSize}px` }}>
-        <div
-          aria-hidden
-          className="absolute left-0 right-0"
-          style={{
-            height: `${dotSize}px`,
-            borderRadius: 9999,
-            backgroundImage: `${dottedPattern}, ${gradient}`,
-            backgroundSize: `${dotSpacing * 2}px ${dotSize}px, 400% 400%`,
-            backgroundBlendMode: "overlay",
-            animation: `waveMove ${waveSpeed}s linear infinite, colorShift ${pulseSpeed * 3}s ease-in-out infinite, pulseGlow ${pulseSpeed}s ease-in-out infinite`,
-            boxShadow: `0 0 12px ${hexColor}, 0 0 24px ${hexColor}50`,
-          }}
+      {/* Collapsed background + content */}
+      <div className="council-collapsed absolute inset-0 rounded-[20px] border border-line bg-white">
+        <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: council.color }} />
+        <span
+          className="absolute inset-x-0 bottom-0 h-[300px]"
+          style={{ background: `linear-gradient(180deg, ${council.color}00, ${council.color}1f)` }}
         />
+        <Link
+          href={council.href}
+          tabIndex={open ? -1 : 0}
+          aria-label={council.title}
+          className="absolute inset-0 flex flex-col items-center pt-9 focus-visible:outline-none"
+        >
+          <Logo src={council.icon} alt="" size={72} ring={council.color} />
+          <span
+            className="mt-6 flex-1 whitespace-nowrap text-[1.35rem] font-bold text-ink"
+            style={{ writingMode: "vertical-rl" }}
+          >
+            {council.shortTitle}
+          </span>
+          <span className="flex w-full items-center justify-between px-6 pb-5 pt-4">
+            <span className="eyebrow text-muted">{num}</span>
+            <span aria-hidden="true" className="text-xl font-bold text-ink">+</span>
+          </span>
+        </Link>
+      </div>
+
+      {/* Expanded background + content (fixed inner width so text never reflows while the panel grows) */}
+      <div
+        className="council-expanded absolute inset-0 rounded-[20px] text-white"
+        style={{ background: `linear-gradient(140deg, ${council.color} 0%, ${NAVY} 100%)` }}
+        aria-hidden={!open}
+      >
+        <div className="pointer-events-none absolute -right-24 -top-28 h-[520px] w-[520px]">
+          <div className="council-rings absolute inset-0">
+            <span className="absolute inset-0 rounded-full border border-white/15" />
+            <span className="absolute inset-[80px] rounded-full border border-white/10" />
+            <span className="absolute inset-[160px] rounded-full border border-white/[0.08]" />
+          </div>
+        </div>
+        <div className="absolute inset-y-0 left-0" style={{ width: "var(--council-open)" }}>
+          <span className="council-num pointer-events-none absolute left-9 top-4 select-none text-[120px] font-bold leading-none text-white/15">
+            {num}
+          </span>
+          <div className="council-logo absolute right-8 top-8 xl:right-12 xl:top-[70px]">
+            <Logo src={council.icon} alt={`${council.title} logo`} size={150} ring="#ffffff" ringWidth={5} glow />
+          </div>
+          <div className="absolute bottom-10 left-10 right-10 flex flex-col gap-3.5">
+            <p className="council-reveal eyebrow text-white/70" style={{ "--d": "300ms" }}>Council {num} / 05</p>
+            <h3 className="council-reveal text-[1.75rem] font-bold leading-[1.15] tracking-tight xl:text-[2.25rem]" style={{ "--d": "380ms" }}>
+              {council.title}
+            </h3>
+            <p className="council-reveal text-[1.15rem] leading-relaxed text-white/85" style={{ "--d": "460ms" }}>
+              {council.short}
+            </p>
+            <div className="council-reveal mt-1" style={{ "--d": "540ms" }}>
+              <Cta href={council.href} tabIndex={open ? 0 : -1} />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
-};
+}
 
-// --- 4. Main Component ---
+// --- Mobile accordion item ---
+function AccordionItem({ council, index, open, onToggle }) {
+  const num = String(index + 1).padStart(2, "0");
+  const panelId = `council-acc-${council.id}`;
+  return (
+    <li
+      className="council-acc overflow-hidden rounded-[16px] border transition-colors duration-300"
+      style={{
+        borderColor: open ? "transparent" : "var(--color-line)",
+        background: open ? `linear-gradient(140deg, ${council.color} 0%, ${NAVY} 100%)` : "#ffffff",
+      }}
+    >
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="flex w-full items-center gap-4 px-4 py-4 text-left"
+        style={{ borderTop: open ? "none" : `4px solid ${council.color}` }}
+      >
+        <Logo src={council.icon} alt="" size={48} ring={open ? "#ffffff" : council.color} />
+        <span className={`min-w-0 flex-1 text-base font-bold ${open ? "text-white" : "text-ink"}`}>{council.title}</span>
+        <span aria-hidden="true" className={`text-xl font-bold ${open ? "text-white" : "text-ink"}`}>
+          {open ? "−" : "+"}
+        </span>
+      </button>
+      <div
+        id={panelId}
+        className="council-acc grid transition-[grid-template-rows] duration-300"
+        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+      >
+        <div className="overflow-hidden">
+          <div className="flex flex-col gap-3 px-4 pb-5 text-white">
+            <p className="eyebrow text-white/70">Council {num} / 05</p>
+            <p className="text-white/85">{council.short}</p>
+            {open ? <Cta href={council.href} /> : null}
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+// --- Main component (name kept so app/(public)/page.js needs no change) ---
 export default function RadialMenu({ dbCouncils = [] }) {
-  const [hoveredNode, setHoveredNode] = useState(null);
-
-  // Map db UUIDs to the hardcoded councils list by matching title/name
-  const mergedCouncils = councils.map(c => {
-    const dbC = dbCouncils.find(db => db.name === c.title);
-    return { ...c, uuid: dbC ? dbC.id : c.id }; // Fallback to local id if not found
+  const merged = councils.map((c) => {
+    const dbC = dbCouncils.find((db) => db.name === c.title);
+    return { ...c, href: `/councils/${dbC ? dbC.id : c.id}` };
   });
 
-  // --- Central Node (Longer Glow Tail) ---
-  const CentralNode = ({ mobile = false }) => {
-    const isHovered = hoveredNode === 'center';
-    const color = "#9333ea"; // Purple
+  const [active, setActive] = useState(0);
+  const [interacted, setInteracted] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  const sectionRef = useRef(null);
 
-    return (
-      <div 
-        className={`z-10 flex items-center justify-center relative ${mobile ? "mb-8" : ""}`}
-      >
-        {/* Revolving Dark Glow Container */}
-        <div
-          className={`absolute rounded-full pointer-events-none ${mobile ? "inset-[-12px]" : "inset-[-24px]"}`}
-          style={{ animation: "orbit-cw 5s linear infinite" }} 
-        >
-           <div 
-             className="absolute inset-0 rounded-full"
-             style={{
-               background: "conic-gradient(from 0deg, transparent 0%, transparent 15%, rgba(147, 51, 234, 0.3) 45%, rgba(147, 51, 234, 1) 100%)",
-               filter: "blur(12px)", 
-               opacity: 0.8,
-             }}
-           />
-        </div>
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
-        {/* Central Logo */}
-        <div
-          className={`
-            ${mobile ? "w-28 h-28" : "w-36 h-36"} 
-            p-2 rounded-full bg-black border-4 border-white 
-            flex items-center justify-center text-4xl font-bold 
-            transition-all duration-300 cursor-pointer relative z-20
-          `}
-          style={{
-            boxShadow: isHovered && !mobile ? `0 0 25px 6px ${color}, 0 0 40px 10px ${color}` : `0 0 15px rgba(255,255,255,0.8), inset 0 0 10px rgba(255,255,255,0.6)`,
-            transform: isHovered && !mobile ? "scale(1.15)" : "scale(1)",
-            borderColor: isHovered && !mobile ? color : "white"
-          }}
-          onMouseOver={() => !mobile && setHoveredNode('center')}
-          onMouseOut={() => !mobile && setHoveredNode(null)}
-        >
-          <img src="main_logo.png" alt="Main Logo" className="w-full h-full rounded-full object-cover" />
-        </div>
-        
-        {!mobile && isHovered && (
-          <div
-            className="absolute z-50 transition-all w-[384px] duration-300 opacity-100 backdrop-blur-md rounded-2xl p-4 text-center shadow-lg pointer-events-none"
-            style={{
-              top: "140%",
-              transform: "translate(-50%, 0)",
-              left: "50%",
-              background: "rgba(0, 0, 0, 0.75)",
-              border: `2px solid ${color}`,
-              boxShadow: `0 0 20px ${color}, 0 0 40px ${color}55`,
-              color,
-            }}
-          >
-            <h3 className="text-lg font-semibold mb-2 glow-text">Presidential Council</h3>
-            <p className="text-sm leading-snug text-gray-200">
-              The Presidential Council of IIT Indore assists the president in discharging his/her duties, and any other duty assigned by the student senate.
-            </p>
-          </div>
-        )}
-      </div>
-    );
-  };
+  useEffect(() => {
+    if (interacted || reduced || !visible) return;
+    const t = setInterval(() => setActive((i) => (i + 1) % merged.length), CYCLE_MS);
+    return () => clearInterval(t);
+  }, [interacted, reduced, visible, merged.length]);
 
-  // --- Desktop Peripheral Node ---
-  const PeripheralNode = ({ id, uuid, icon, color, angle, title, description }) => {
-    const radius = 250;
-    const radian = (angle * Math.PI) / 180;
-    const nodeSize = 128;
-    const nodePosX = 300 + radius * Math.cos(radian) - nodeSize / 2;
-    const nodePosY = 300 - radius * Math.sin(radian) - nodeSize / 2;
-    const isHovered = hoveredNode === id;
-    const textRadius = radius + 80;
-    const textPosX = 300 + textRadius * Math.cos(radian);
-    const textPosY = 300 - textRadius * Math.sin(radian);
-
-    return (
-      <>
-        <Link
-          href={`/councils/${uuid}`}
-          className="absolute flex flex-col items-center justify-center transition-all duration-300 hover:z-30 cursor-pointer"
-          style={{ left: `${nodePosX}px`, top: `${nodePosY}px`, width: `${nodeSize}px`, height: `${nodeSize}px` }}
-          onMouseOver={() => setHoveredNode(id)}
-          onMouseOut={() => setHoveredNode(null)}
-        >
-          <div className="absolute inset-[-10px] rounded-full border border-dashed opacity-30 pointer-events-none" style={{ borderColor: color }} />
-
-          <div
-            className="relative w-full h-full rounded-full bg-black border-2 flex items-center justify-center transition-all duration-300"
-            style={{
-              borderColor: color,
-              boxShadow: isHovered ? `0 0 25px 6px ${color}, 0 0 40px 10px ${color}` : `0 0 10px 2px ${color}50`,
-              transform: isHovered ? "scale(1.15)" : "scale(1)",
-            }}
-          >
-            <img src={icon} alt={title} className="w-28 h-28 rounded-full object-cover" />
-          </div>
-        </Link>
-
-        {isHovered && (
-          <div
-            className="absolute z-50 transition-all w-[384px] duration-300 opacity-100 backdrop-blur-md rounded-2xl p-4 text-center shadow-lg pointer-events-none"
-            style={{
-              left: `${textPosX}px`,
-              top: `${textPosY}px`,
-              transform: "translate(-50%, -50%)",
-              background: "rgba(0, 0, 0, 0.75)",
-              border: `2px solid ${color}`,
-              boxShadow: `0 0 20px ${color}, 0 0 40px ${color}55`,
-              color,
-            }}
-          >
-            <h3 className="text-lg font-semibold mb-2 glow-text">{title}</h3>
-            <p className="text-sm leading-snug text-gray-200">{description}</p>
-          </div>
-        )}
-      </>
-    );
-  };
+  const activate = useCallback((i) => {
+    setInteracted(true);
+    setActive(i);
+  }, []);
 
   return (
     <>
-      <style>{customStyles}</style>
-      <div
-        className="relative min-h-screen w-full flex items-center justify-center text-white font-sans overflow-hidden"
-        style={{
-          backgroundImage: `url('/bgimg.png'), radial-gradient(#1a1a1a 1px, transparent 1px)`,
-          backgroundSize: "cover, 50px 50px",
-          backgroundPosition: "center, center",
-          backgroundRepeat: "no-repeat, repeat",
-        }}
+      <style>{styles}</style>
+      <section
+        ref={sectionRef}
+        id="councils"
+        aria-labelledby="councils-heading"
+        className="scroll-mt-16 bg-pale py-16 text-ink md:py-20"
       >
-        <div className="absolute inset-0 bg-black/50"></div>
-
-        {/* 📱 MOBILE LAYOUT (UPDATED) */}
-        <div className="relative z-10 w-full px-6 py-10 flex flex-col items-center gap-8 md:hidden">
-          <CentralNode mobile={true} />
-
-          {mergedCouncils.map((council, index) => (
-            <Link
-              href={`/councils/${council.uuid}`}
-              key={council.id}
-              className="w-full max-w-sm rounded-2xl border bg-black/60 backdrop-blur-md p-5 flex flex-col items-center text-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-              style={{
-                borderColor: council.color,
-                boxShadow: `0 0 15px ${council.color}40`,
-                animation: `float 6s ease-in-out infinite`,
-                animationDelay: `${index * 1}s`
-              }}
-            >
-              <div
-                className="w-20 h-20 rounded-full border-2 mb-4 relative flex items-center justify-center"
-                style={{ borderColor: council.color }}
+        <div className="container-site">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow mb-2 text-brand">Student Gymkhana</p>
+              <h2
+                id="councils-heading"
+                className="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[3rem] sm:leading-[1.1]"
               >
-                {/* --- UPDATED: Colored Glow Tail for each Council --- */}
-                <div 
-                  className="absolute inset-[-8px] rounded-full pointer-events-none" 
-                  style={{ animation: "orbit-cw 4s linear infinite" }}
-                >
-                   <div 
-                     className="absolute inset-0 rounded-full"
-                     style={{
-                       // Using Hex Alpha: 00 = 0% opacity, 4d = 30% opacity, ff = 100% opacity
-                       background: `conic-gradient(from 0deg, transparent 0%, transparent 15%, ${council.color}4d 45%, ${council.color} 100%)`,
-                       filter: "blur(8px)", 
-                       opacity: 1,
-                     }}
-                   />
-                </div>
+                Our councils
+              </h2>
+            </div>
+            <p className="max-w-[380px] text-base text-muted">
+              Hover a council to open it. Each one runs its own clubs, events and teams.
+            </p>
+          </div>
 
-                <div className="w-full h-full rounded-full overflow-hidden z-10">
-                  <img src={council.icon} alt={council.title} className="w-full h-full object-cover" />
-                </div>
-              </div>
+          {/* Desktop: expanding panels */}
+          <div className="council-row mt-10 hidden h-[470px] gap-3 lg:flex">
+            {merged.map((c, i) => (
+              <Panel key={c.id} council={c} index={i} open={active === i} onActivate={() => activate(i)} />
+            ))}
+          </div>
 
-              <h3 className="text-xl font-bold mb-2" style={{ color: council.color, textShadow: `0 0 10px ${council.color}` }}>
-                {council.title}
-              </h3>
-
-              <p className="text-sm text-gray-300 leading-relaxed">
-                {council.description}
-              </p>
-            </Link>
-          ))}
+          {/* Mobile / tablet: accordion */}
+          <ul className="mt-8 flex flex-col gap-3 lg:hidden">
+            {merged.map((c, i) => (
+              <AccordionItem
+                key={c.id}
+                council={c}
+                index={i}
+                open={active === i}
+                onToggle={() => activate(active === i ? -1 : i)}
+              />
+            ))}
+          </ul>
         </div>
-
-        {/* 💻 DESKTOP LAYOUT */}
-        <div className="hidden md:flex relative w-[600px] h-[600px] items-center justify-center">
-          {councils.map((node) => (
-            <Connector key={`line-${node.id}`} angle={node.angle} hexColor={node.color} />
-          ))}
-          <CentralNode mobile={false} />
-          {mergedCouncils.map((node) => (
-            <PeripheralNode key={node.id} {...node} />
-          ))}
-        </div>
-      </div>
+      </section>
     </>
   );
-};
+}
