@@ -6,6 +6,8 @@ import RadialMenu from "@/components/Councils";
 import UpcomingEvents from "@/components/NewsEvents";
 import IBCCPodiumHome from "@/components/ibcc/IBCCPodiumHome";
 import LatestAchievements from "@/components/LatestAchievements";
+import HomeHero from "@/components/HomeHero";
+import { getHomeClubs } from "@/config/directory";
 
 export const revalidate = 60; // Revalidate every 60 seconds
 
@@ -17,7 +19,7 @@ async function getHomeEvents() {
       SELECT * FROM events 
       WHERE event_date >= CURRENT_DATE 
       ORDER BY event_date ASC 
-      LIMIT 3
+      LIMIT 6
     `;
     const res = await query(sql);
     return res.rows;
@@ -109,6 +111,7 @@ async function getAnnouncements() {
       title: r.title,
       description: r.description,
       href: r.href,
+      category: r.category,
     }));
     return announcements;
   } catch (error) {
@@ -124,46 +127,32 @@ const Page = async () => {
   const leaderboard = await getIBCCLeaderboard();
   const liveEvent = await getLiveIBCCEvent();
   const announcements = await getAnnouncements();
+  const clubs = await getHomeClubs();
+
+  const stats = [
+    { value: dbCouncils.length || 5, label: "Councils" },
+    { value: clubs.length, label: "Clubs" },
+    { value: "IBCC", label: "Inter-branch championship" },
+  ];
 
   return (
-    <div>
-      {/* Radial Menu */}
+    <div className="bg-white text-ink">
+      {/* Full-screen campus reel with the header overlaid */}
+      <HomeHero stats={stats} />
+
+      {/* Councils: radial menu (restyled) + list */}
       <RadialMenu dbCouncils={dbCouncils} />
 
-      {/* 🌌 Unified Galaxy Wrapper */}
-      <div className="relative w-full overflow-hidden bg-gray-950">
-        {/* Static CSS Galaxy Background */}
-        <div className="absolute inset-0 z-0 bg-[#030308] overflow-hidden">
-          {/* Glowing Core */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_30%,#1e3a8a33,#030308_100%)]"></div>
+      {/* IBCC Podium Section */}
+      {/* <IBCCPodiumHome leaderboard={leaderboard} liveEvent={liveEvent} /> */}
 
-          {/* Grain Texture for realistic space feel */}
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-15 mix-blend-screen"></div>
+      <Clubs clubs={clubs} />
 
-          {/* Layer 1: Large faint stars */}
-          <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:50px_50px] opacity-10"></div>
+      <Announcements announcements={announcements} />
 
-          {/* Layer 2: Small bright stars (offset) */}
-          <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:30px_30px] [background-position:15px_15px] opacity-20"></div>
+      <LatestAchievements achievements={achievements} />
 
-          {/* Golden accent glow to match Gymkhana Gold theme */}
-          <div className="absolute -top-[20%] -right-[10%] w-[50%] h-[50%] bg-yellow-500/5 blur-[120px] rounded-full pointer-events-none"></div>
-        </div>
-
-        {/* Content Layer */}
-        <div className="relative z-10">
-          {/* IBCC Podium Section */}
-          {/* <IBCCPodiumHome leaderboard={leaderboard} liveEvent={liveEvent} /> */}
-
-          <Clubs />
-
-          <Announcements announcements={announcements} />
-
-          <LatestAchievements achievements={achievements} />
-
-          <UpcomingEvents events={events} />
-        </div>
-      </div>
+      <UpcomingEvents events={events} />
     </div>
   );
 };

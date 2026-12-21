@@ -1,155 +1,153 @@
 import React from "react";
-import {
-  FaFacebookF,
-  FaInstagram,
-  FaLinkedinIn,
-  FaTwitter,
-  FaCode,
-} from "react-icons/fa";
-import { MdEmail, MdLocationOn } from "react-icons/md";
-import Image from "next/image";
+import Link from "next/link";
+import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 
-const Footer = () => {
-  const footItemClasses = `flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-slate-300 transition-colors hover:border-amber-300 hover:bg-amber-300 hover:text-[#0d2234]`;
+// Footer (Figma "Footer option B"): blue call-to-action band, then a light footer.
+const COLUMNS = [
+  {
+    title: "Explore",
+    links: [
+      { label: "Councils", href: "/#councils" },
+      { label: "Clubs", href: "/club/technical" },
+      { label: "Events", href: "/events" },
+      { label: "IBCC", href: "/ibcc/leaderboard" },
+    ],
+  },
+  {
+    title: "Gymkhana",
+    links: [
+      { label: "Members", href: "/members" },
+      { label: "Constitution", href: "/constitution" },
+      { label: "Dev team", href: "/dev-team" },
+      { label: "Portal login", href: "/login" },
+    ],
+  },
+  {
+    title: "Follow",
+    links: [
+      { label: "Instagram", href: "https://www.instagram.com/iitindore/", external: true },
+      { label: "LinkedIn", href: "https://www.linkedin.com/school/iit-indore/", external: true },
+      { label: "Facebook", href: "https://www.facebook.com/iitindore/", external: true },
+      { label: "X (Twitter)", href: "https://twitter.com/IITIOfficial", external: true },
+    ],
+  },
+];
 
-  return (
-    <footer className="outfit-font w-full bg-[#0d2234] text-slate-200">
-      <div className="mx-auto max-w-screen-xl px-6 py-10 sm:px-8 md:py-12 lg:px-12">
-        <div className="grid gap-10 border-b border-amber-200/50 pb-9 md:grid-cols-[1.15fr_1fr_0.85fr] md:gap-12">
+const SOCIAL = [
+  { label: "Instagram", href: "https://www.instagram.com/iitindore/", Icon: FaInstagram },
+  { label: "LinkedIn", href: "https://www.linkedin.com/school/iit-indore/", Icon: FaLinkedinIn },
+  { label: "Facebook", href: "https://www.facebook.com/iitindore/", Icon: FaFacebookF },
+  { label: "X (Twitter)", href: "https://twitter.com/IITIOfficial", Icon: FaXTwitter },
+];
+
+const MAPS_URL =
+  "https://www.google.com/maps/place/Indian+Institute+of+Technology+Indore/@22.5203748,75.9201363,15z";
+
+const Footer = () => (
+  <footer className="w-full bg-white text-ink">
+    {/* CTA band */}
+    <div className="container-site pt-14">
+      <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-brand to-navy px-7 py-10 text-white shadow-[0_24px_48px_-24px_rgba(7,35,75,0.6)] sm:px-14 sm:py-12">
+        <span aria-hidden="true" className="absolute -right-16 -top-40 h-[26rem] w-[26rem] rounded-full bg-white/[0.07]" />
+        <span aria-hidden="true" className="absolute -bottom-24 right-16 h-64 w-64 rounded-full border-2 border-white/15" />
+        <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div className="flex items-center gap-4">
-              <Image
-                src="/main_logo.png"
-                alt="IIT Indore Students' Gymkhana logo"
-                width={72}
-                height={72}
-                className="h-[72px] w-[72px] bg-gray-500/50 rounded-full object-contain p-1.5"
-              />
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">
-                  IIT Indore
-                </p>
-                <h2 className="mt-1 text-xl font-semibold leading-tight text-white sm:text-2xl">
-                  Students&apos; Gymkhana
-                </h2>
-              </div>
-            </div>
-            <p className="mt-5 max-w-sm text-sm leading-6 text-slate-400">
-              The student body bringing campus communities, events, and
-              initiatives together.
+            <p className="eyebrow text-[#bcd5f4]">Get involved</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-[2.4rem] sm:leading-[2.9rem]">
+              Have an idea for campus life?
+            </h2>
+            <p className="mt-2 max-w-xl text-[15px] leading-6 text-[#bcd5f4] sm:text-base">
+              Pitch a club, an event or a fix. The Gymkhana reads every message.
             </p>
           </div>
-
-          <section aria-labelledby="footer-contact-heading">
-            <h2
-              id="footer-contact-heading"
-              className="mb-5 text-sm font-semibold uppercase tracking-[0.14em] text-amber-300"
-            >
-              Contact Us
-            </h2>
-            <ul className="space-y-4 text-sm leading-6 text-slate-300">
-              <li className="flex items-start gap-3">
-                <MdEmail className="mt-1 shrink-0 text-lg text-amber-300" />
-                <a
-                  href="mailto:studentgym@iiti.ac.in"
-                  className="transition-colors hover:text-white"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  studentgym@iiti.ac.in
-                </a>
-              </li>
-              <li className="flex items-start gap-3">
-                <MdLocationOn className="mt-1 shrink-0 text-lg text-amber-300" />
-                <a
-                  href="https://www.google.com/maps/place/Indian+Institute+of+Technology+Indore/@22.5203748,75.9201363,15z"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="transition-colors hover:text-white"
-                >
-                  Indian Institute of Technology Indore,
-                  <br />
-                  Khandwa Road, Simrol,
-                  <br />
-                  Indore 453552
-                </a>
-              </li>
-            </ul>
-          </section>
-
-          <section aria-labelledby="footer-follow-heading">
-            <h2
-              id="footer-follow-heading"
-              className="mb-5 text-sm font-semibold uppercase tracking-[0.14em] text-amber-300"
-            >
-              Follow Us
-            </h2>
-            <div className="flex items-center gap-2">
-              <a
-                href="https://www.facebook.com/iitindore/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-                className={footItemClasses}
-              >
-                <FaFacebookF />
-              </a>
-              <a
-                href="https://www.instagram.com/iitindore/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className={footItemClasses}
-              >
-                <FaInstagram />
-              </a>
-              <a
-                href="https://www.linkedin.com/school/iit-indore/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className={footItemClasses}
-              >
-                <FaLinkedinIn />
-              </a>
-              <a
-                href="https://twitter.com/IITIOfficial"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Twitter"
-                className={footItemClasses}
-              >
-                <FaTwitter />
-              </a>
-            </div>
-            <a
-              href="/dev-team"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group mt-5 inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition-colors hover:text-white"
-            >
-              <FaCode className="text-amber-300 transition-transform group-hover:scale-110" />
-              Dev Team
-            </a>
-          </section>
-        </div>
-
-        <div className="flex flex-col items-center justify-between gap-3 pt-6 text-center text-xs text-white sm:flex-row sm:text-left">
-          <p>
-            © {new Date().getFullYear()} Students&apos; Gymkhana, IIT Indore.
-            All Rights Reserved.
-          </p>
-          <span
-            className="h-px w-12 bg-amber-200/70 sm:hidden"
-            aria-hidden="true"
-          />
-          <p className="uppercase tracking-[0.12em]">
-            A student-led initiative
-          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/contact" className="btn rounded-full bg-white text-sm text-navy hover:bg-pale">
+              Contact the Gymkhana <span aria-hidden="true">→</span>
+            </Link>
+            <Link href="/contact" className="btn btn-on-dark rounded-full text-sm">
+              Start a club
+            </Link>
+          </div>
         </div>
       </div>
-    </footer>
-  );
-};
+    </div>
+
+    {/* Light footer */}
+    <div className="container-site py-14">
+      <div className="grid gap-10 border-b border-line pb-10 md:grid-cols-[1.9fr_1fr_1fr_1fr]">
+        <div>
+          <div className="flex items-center gap-4">
+            <img src="/logo.png" alt="" className="h-14 w-14 rounded-full border border-line bg-white object-contain p-1" />
+            <div>
+              <h2 className="text-xl font-bold leading-snug text-navy">Students&apos; Gymkhana · IIT Indore</h2>
+              <p className="text-sm text-muted">Clubs, councils and campus life.</p>
+            </div>
+          </div>
+          <address className="mt-5 text-sm not-italic leading-6 text-muted">
+            Khandwa Road, Simrol, Indore
+            <br />
+            Madhya Pradesh 453552, India
+          </address>
+          <a href="mailto:studentgym@iiti.ac.in" className="mt-2 block text-sm font-semibold text-brand hover:underline underline-offset-4">
+            studentgym@iiti.ac.in
+          </a>
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            {SOCIAL.map(({ label, href, Icon }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-pale text-navy transition-colors hover:border-brand hover:bg-brand hover:text-white"
+              >
+                <Icon size={15} aria-hidden="true" />
+              </a>
+            ))}
+            <a
+              href={MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-1 text-sm font-semibold text-brand hover:underline underline-offset-4"
+            >
+              Get directions <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        {COLUMNS.map((col) => (
+          <nav key={col.title} aria-label={col.title}>
+            <h2 className="eyebrow text-brand">{col.title}</h2>
+            <ul className="mt-4 space-y-2.5 text-[15px] font-medium text-ink">
+              {col.links.map((l) => (
+                <li key={l.label}>
+                  {l.external ? (
+                    <a href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-brand hover:underline underline-offset-4">
+                      {l.label} <span aria-hidden="true">↗</span>
+                    </a>
+                  ) : (
+                    <Link href={l.href} className="hover:text-brand hover:underline underline-offset-4">
+                      {l.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-3 pt-6 text-xs tracking-wide text-muted sm:flex-row sm:items-center sm:justify-between">
+        <p>© {new Date().getFullYear()} Students&apos; Gymkhana, IIT Indore</p>
+        <p>
+          A student-led initiative <span aria-hidden="true">·</span>{" "}
+          <a href="https://www.iiti.ac.in/" target="_blank" rel="noopener noreferrer" className="hover:text-brand hover:underline underline-offset-4">
+            Indian Institute of Technology Indore <span aria-hidden="true">↗</span>
+          </a>
+        </p>
+      </div>
+    </div>
+  </footer>
+);
 
 export default Footer;
