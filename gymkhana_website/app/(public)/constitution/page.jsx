@@ -53,7 +53,7 @@ const verifiedOfficeBearers = [
     email: "president.sg@iiti.ac.in",
     tenure: "2025 - 2026",
     status: "Verified in Office",
-    roleDescription: "Executive head of the Students' Gymkhana, represents the student body in Institute Senate & BOG."
+    roleDescription: "Executive head of the Students' Gymkhana, represents the student body in Institute Senate"
   },
   {
     name: "Dhruv Bhardwaj",
