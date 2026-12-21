@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import RingStat from "@/components/dashboard/RingStat";
 import { query } from "@/config/db";
 import { FaClock, FaExclamationCircle, FaCheckCircle, FaArrowRight, FaFileSignature, FaTimesCircle, FaChevronRight } from "react-icons/fa";
 
@@ -32,6 +33,7 @@ async function getStats() {
 
 export default async function DosaOverview() {
   const { stats, pendingFiles } = await getStats();
+  const ringTotal = Number(stats.pending_count || 0) + Number(stats.approved_total || 0);
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8 pb-20">
@@ -45,14 +47,14 @@ export default async function DosaOverview() {
       {/* --- STATS CARDS --- */}
       {/* Mobile: Grid-cols-2 (Compact) | Desktop: Grid-cols-3 (Normal) */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6">
-        <StatsCard 
+        <StatsCard total={ringTotal} 
             icon={<FaExclamationCircle />} 
             color="text-yellow-500" 
             title="Pending Action" 
             value={stats.pending_count} 
             label="files waiting" 
         />
-        <StatsCard 
+        <StatsCard total={ringTotal} 
             icon={<FaClock />} 
             color="text-red-500" 
             title="Urgent Priority" 
@@ -62,7 +64,7 @@ export default async function DosaOverview() {
         />
         {/* On mobile, make the 3rd card span full width to look better */}
         <div className="col-span-2 md:col-span-1">
-            <StatsCard 
+            <StatsCard total={ringTotal} 
                 icon={<FaCheckCircle />} 
                 color="text-green-500" 
                 title="Total Approved" 
@@ -83,26 +85,7 @@ export default async function DosaOverview() {
 
 // --- REUSABLE COMPONENTS ---
 
-const StatsCard = ({ icon, color, title, value, label, isUrgent }) => (
-  <div className="bg-gray-900 border border-gray-800 p-4 md:p-6 rounded-2xl relative overflow-hidden group hover:border-gray-700 transition-all h-full">
-    {/* Icon: Smaller on mobile (text-5xl) vs desktop (text-8xl) */}
-    <div className={`absolute top-0 right-0 p-3 md:p-4 opacity-10 group-hover:opacity-20 transition-opacity text-5xl md:text-8xl ${color}`}>{icon}</div>
-    
-    <h3 className="text-gray-400 font-medium text-[10px] md:text-sm uppercase tracking-wider">{title}</h3>
-    
-    <div className="mt-2 md:mt-4 flex items-baseline gap-1.5 md:gap-2">
-      {/* Value: Smaller on mobile (text-2xl) vs desktop (text-4xl) */}
-      <span className="text-2xl md:text-4xl font-bold text-white">{value}</span>
-      <span className={`text-[10px] md:text-sm ${color}`}>{label}</span>
-    </div>
-    
-    {isUrgent && value > 0 && (
-        <div className="mt-2 md:mt-4 text-[10px] md:text-xs text-red-400 font-bold animate-pulse flex items-center gap-1">
-           <FaExclamationCircle /> Action Required
-        </div>
-    )}
-  </div>
-);
+const StatsCard = (props) => <RingStat {...props} />;
 
 const PendingList = ({ files, role }) => (
   <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 md:p-6">

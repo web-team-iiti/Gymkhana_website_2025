@@ -1,203 +1,176 @@
 "use client";
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { signOut, useSession } from "next-auth/react"; // 👈 Added useSession
-import {
-  FaHome, FaCalendarAlt,
-  FaFileAlt, FaRegFileArchive,
-  FaCheckDouble,
-  FaUsers,
-  FaBoxOpen,
-  FaArrowLeft,
-  FaBuilding,
-  FaFileSignature,
-  FaSignOutAlt,
-  FaChevronRight, FaFileInvoiceDollar, FaTrophy, FaTasks, FaChartLine
-} from "react-icons/fa";
+import { signOut, useSession } from "next-auth/react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/animations/useReducedMotion";
+import { FaArrowLeft, FaSignOutAlt, FaBars, FaTimes } from "react-icons/fa";
+import { linksFor } from "@/components/dashboard/menu";
 
-const MENU_ITEMS = {
-  club_head: [
-    { name: "Overview", href: "/dashboard/club_head", icon: <FaHome /> },
-    { name: "IBCC Events", href: "/dashboard/club_head/ibcc/events", icon: <FaCalendarAlt /> },
-    { name: "Projects", href: "/dashboard/club_head/projects", icon: <FaTasks /> },
-    { name: "Add Project", href: "/dashboard/club_head/projects/create", icon: <FaChevronRight />},
-    { name: "My Members", href: "/dashboard/club_head/members", icon: <FaUsers /> },
-    { name: "Add Member", href: "/dashboard/club_head/members/add", icon: <FaChevronRight />},
-    { name: "Club Inventory", href: "/dashboard/club_head/inventory", icon: <FaBoxOpen /> },
-  ],
-  gs_snt: [
-    { name: "Overview", href: "/dashboard/general_secretary", icon: <FaHome /> },
-    { name: "Create Proposal", href: "/dashboard/general_secretary/create", icon: <FaFileAlt /> },
-    // { name: "Pending Approvals", href: "/dashboard/approvals", icon: <FaCheckDouble /> },
-    { name: "My Proposals", href: "/dashboard/general_secretary/my-proposals", icon: <FaFileSignature /> },
-    { name: "Verify PORs", href: "/dashboard/general_secretary/verify-members", icon: <FaUsers /> },
-    { name: "Manage Events", href: "/dashboard/general_secretary/events", icon: <FaCalendarAlt /> },
-    { name: "Manage Achievements", href: "/dashboard/general_secretary/achievements", icon: <FaTrophy /> },
-    { name: "Master Inventory", href: "/dashboard/general_secretary/inventory", icon: <FaBoxOpen /> },
-    { name: "Bill Repository", href: "/dashboard/general_secretary/bills", icon: <FaFileInvoiceDollar /> },
-    { name: "IBCC Events", href: "/dashboard/general_secretary/ibcc-events", icon: <FaCalendarAlt /> },
-    { name: "IBCC Contingents", href: "/dashboard/general_secretary/ibcc-contingents", icon: <FaUsers /> },
-  ],
-  office: [
-    { name: "Overview", href: "/dashboard/office", icon: <FaHome /> },
-    { name: "Received Files", href: "/dashboard/office/files", icon: <FaBuilding /> },
-    // { name: "Budget Tracking", href: "/dashboard/office/budget", icon: <FaFileSignature /> },
-    { name: "Master Inventory", href: "/dashboard/office/inventory", icon: <FaBoxOpen /> },
-    { name: "Bill Repository", href: "/dashboard/office/bills", icon: <FaFileInvoiceDollar /> },
-  ],
-  adosa: [
-    { name: "Overview", href: "/dashboard/adosa", icon: <FaHome /> },
-    { name: "Pending Approvals", href: "/dashboard/adosa/files", icon: <FaCheckDouble /> },
-    // { name: "Review History", href: "/dashboard/adosa/history", icon: <FaFileAlt /> },
-    { name: "Master Inventory", href: "/dashboard/adosa/inventory", icon: <FaBoxOpen /> },
-    { name: "Bill Repository", href: "/dashboard/adosa/bills", icon: <FaFileInvoiceDollar /> },
-  ],
-  dosa: [
-    { name: "Overview", href: "/dashboard/dosa", icon: <FaHome /> },
-    { name: "Final Approvals", href: "/dashboard/dosa/files", icon: <FaCheckDouble /> },
-    { name: "Archive", href: "/dashboard/dosa/archive", icon: <FaRegFileArchive /> },
-    { name: "Master Inventory", href: "/dashboard/dosa/inventory", icon: <FaBoxOpen /> },
-    { name: "Bill Repository", href: "/dashboard/dosa/bills", icon: <FaFileInvoiceDollar /> },
-  ],
-  gs_cult: [
-    { name: "Overview", href: "/dashboard/gs_cult", icon: <FaChartLine /> },
-    { name: "IBCC Events", href: "/dashboard/gs_cult/ibcc-events", icon: <FaCalendarAlt /> },
-    { name: "Submit Score", href: "/dashboard/gs_cult/ibcc-scores", icon: <FaTrophy /> },
-    { name: "Manage Scores", href: "/dashboard/gs_cult/ibcc-scores/manage", icon: <FaTasks /> },
-    { name: "IBCC Contingents", href: "/dashboard/gs_cult/ibcc-contingents", icon: <FaUsers /> },
-  ],
-  contingent_leader: [
-    { name: "IBCC Dashboard", href: "/dashboard/contingent_leader", icon: <FaTrophy /> },
-  ],
-  student: [
-    { name: "My PORs", href: "/dashboard/student", icon: <FaHome /> },
-  ],
-};
+// Figma "Dashboard shell" option B: a slim navy icon rail. Hovering or
+// focusing the rail slides out a flyout with the labels, over the page, so the
+// content never jumps. On phones it becomes a top bar with a drawer.
 
-const Sidebar = ({ userRole }) => {
+const EASE = [0.22, 1, 0.36, 1];
+
+function isActive(pathname, href, links) {
+  if (pathname === href) return true;
+  // A section stays lit on its sub-pages, unless a longer link matches better.
+  if (!pathname.startsWith(href + "/")) return false;
+  return !links.some((l) => l.href !== href && l.href.length > href.length && (pathname === l.href || pathname.startsWith(l.href + "/")));
+}
+
+const roleLabel = (r) => (r || "dashboard").replace(/_/g, " ");
+
+export default function Sidebar({ userRole }) {
   const pathname = usePathname();
-  const { data: session } = useSession(); // 👈 Access session data
-  const [isOpen, setIsOpen] = useState(false);
+  const { data: session } = useSession();
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const links = linksFor(userRole, session?.user);
+  const subtitle =
+    (userRole === "club_head" && session?.user?.club_name) ||
+    (userRole === "contingent_leader" && session?.user?.contingent_name) ||
+    null;
 
-  // Logic to determine links
-  let roleKey = userRole;
-  if (!MENU_ITEMS[roleKey] && (userRole === 'admin')) roleKey = 'dosa';
-  
-  let links = [...(MENU_ITEMS[roleKey] || [])];
+  useEffect(() => setDrawer(false), [pathname]);
 
-  // Dynamic Filtering for Club Head
-  if (roleKey === 'club_head') {
-    const isTechnical = session?.user?.club_category === 'Technical Clubs' || session?.user?.club_category === 'Technical Teams';
-    if (!isTechnical) {
-      links = links.filter(link => link.name !== "Projects" && link.name !== "Add Project");
-    }
-  }
+  const Item = ({ link, labelled }) => {
+    const active = isActive(pathname, link.href, links);
+    const Icon = link.icon;
+    return (
+      <Link
+        href={link.href}
+        aria-label={labelled ? undefined : link.name}
+        aria-current={active ? "page" : undefined}
+        className={`group relative flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-200 ${
+          active ? "text-[#fff]" : "text-[#fff]/65 hover:bg-[#fff]/10 hover:text-[#fff]"
+        }`}
+      >
+        {active && (
+          <motion.span
+            layoutId={labelled ? "rail-active-label" : "rail-active"}
+            className="absolute inset-0 rounded-lg bg-brand"
+            transition={{ type: "spring", stiffness: 420, damping: 36 }}
+          />
+        )}
+        <Icon className="relative shrink-0 text-[17px] transition-transform duration-300 group-hover:scale-110" />
+        {labelled && <span className="relative truncate">{link.name}</span>}
+      </Link>
+    );
+  };
 
-  // 👈 Extract Club Name safely
-  const clubName = session?.user?.club_name;
+  const Footer = ({ labelled }) => (
+    <div className="space-y-1 border-t border-[#fff]/10 p-3">
+      <Link href="/" aria-label={labelled ? undefined : "Back to website"} className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-[#fff]/65 transition hover:bg-[#fff]/10 hover:text-[#fff]">
+        <FaArrowLeft className="shrink-0 text-sm" />
+        {labelled && <span>Back to website</span>}
+      </Link>
+      <button
+        type="button"
+        onClick={() => signOut({ callbackUrl: "/" })}
+        aria-label={labelled ? undefined : "Log out"}
+        className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-[#ffb4b4] transition hover:bg-[#ff6b6b]/15"
+      >
+        <FaSignOutAlt className="shrink-0 text-sm" />
+        {labelled && <span>Log out</span>}
+      </button>
+    </div>
+  );
+
+  const Brand = ({ labelled }) => (
+    <div className="flex h-20 items-center gap-3 border-b border-[#fff]/10 px-3">
+      <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#fff] p-1">
+        <Image src="/main_logo.png" alt="Student's Gymkhana" fill sizes="40px" className="object-contain p-1" />
+      </span>
+      {labelled && (
+        <span className="min-w-0">
+          <span className="block text-sm font-semibold text-[#fff]">Gymkhana portal</span>
+          <span className="block truncate text-xs capitalize text-[#fff]/60">{subtitle || roleLabel(userRole)}</span>
+        </span>
+      )}
+    </div>
+  );
 
   return (
     <>
-      {/* --- BACKDROP (Mobile Only) --- */}
+      {/* Desktop rail + flyout */}
       <div
-        className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden transition-opacity duration-300 ${isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
-        onClick={() => setIsOpen(false)}
-      />
-
-      {/* --- SIDEBAR CONTAINER --- */}
-      <aside className={`
-        fixed top-0 left-0 h-full w-64 bg-gray-900 text-white flex flex-col border-r border-gray-800 z-50
-        transition-transform duration-300 ease-in-out shadow-2xl
-        ${isOpen ? "translate-x-0" : "-translate-x-full"} 
-        md:translate-x-0 md:static md:shadow-none
-      `}>
-
-        {/* --- THE DRAWER HANDLE (Mobile Only) --- */}
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden absolute top-1/2 -right-8 -translate-y-1/2 bg-yellow-500 text-gray-900 p-2 rounded-r-lg shadow-lg border-y border-r border-yellow-400 flex items-center justify-center w-8 h-12 outline-none z-50"
-        >
-          <FaChevronRight
-            size={16}
-            className={`transition-transform duration-300 ${isOpen ? "rotate-180" : "rotate-0"}`}
-          />
-        </button>
-
-        {/* --- Logo Area --- */}
-        <div className="h-24 flex flex-col justify-center px-6 border-b border-gray-800 bg-gray-950">
-          <h2 className="text-xl font-bold text-yellow-500 tracking-tight">
-            Gymkhana <span className="text-white">Portal</span>
-          </h2>
-
-          <div className="flex flex-col mt-1">
-            <span className="text-[10px] uppercase tracking-widest text-gray-500 font-semibold">
-              {userRole?.replace("_", " ") || "Dashboard"}
-            </span>
-
-            {/* 👇 LOGIC: If Club Head & Club Name exists, show it */}
-            {userRole === 'club_head' && clubName && (
-              <span className="text-xs font-bold text-yellow-500 uppercase tracking-wider truncate mt-0.5">
-                {clubName}
-              </span>
-            )}
-            {/* 👇 LOGIC: If Contingent Leader & Contingent Name exists, show it */}
-            {userRole === 'contingent_leader' && session?.user?.contingent_name && (
-              <span className="text-xs font-bold text-yellow-500 uppercase tracking-wider truncate mt-0.5">
-                {session.user.contingent_name}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* --- Navigation Links --- */}
-        <nav className="flex-1 p-4 space-y-2 overflow-y-auto custom-scrollbar">
-          {links.length > 0 ? (
-            links.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setIsOpen(false)}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group
-                    ${isActive
-                      ? "bg-yellow-500 text-gray-900 font-bold shadow-[0_0_15px_rgba(234,179,8,0.3)]"
-                      : "text-gray-400 hover:bg-gray-800 hover:text-white"
-                    }`}
-                >
-                  <span className={`text-lg transition-transform duration-300 ${!isActive && "group-hover:scale-110"}`}>
-                    {link.icon}
-                  </span>
-                  <span className="text-sm font-medium tracking-wide">{link.name}</span>
-                </Link>
-              );
-            })
-          ) : (
-            <div className="text-gray-500 text-center text-sm mt-10">No Access</div>
+        className="relative z-40 hidden w-[72px] shrink-0 md:block"
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onFocusCapture={() => setOpen(true)}
+        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      >
+        <aside className="flex h-full w-[72px] flex-col bg-navy">
+          <Brand />
+          <nav className="flex-1 space-y-1 overflow-y-auto p-3 [scrollbar-width:none]" aria-label="Dashboard">
+            {links.map((l) => <Item key={l.href} link={l} />)}
+          </nav>
+          <Footer />
+        </aside>
+        <AnimatePresence>
+          {open && (
+            <motion.aside
+              initial={reduce ? { opacity: 0 } : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, x: -12 }}
+              transition={{ duration: 0.22, ease: EASE }}
+              className="absolute inset-y-0 left-0 flex w-64 flex-col bg-navy shadow-[8px_0_32px_rgba(7,35,75,0.35)]"
+            >
+              <Brand labelled />
+              <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Dashboard (labels)">
+                {links.map((l, i) => (
+                  <motion.div key={l.href} initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.02 * i, duration: 0.2 }}>
+                    <Item link={l} labelled />
+                  </motion.div>
+                ))}
+                {links.length === 0 && <p className="px-3 py-6 text-sm text-[#fff]/60">No access</p>}
+              </nav>
+              <Footer labelled />
+            </motion.aside>
           )}
-        </nav>
+        </AnimatePresence>
+      </div>
 
-        {/* --- Footer Actions --- */}
-        <div className="p-4 border-t border-gray-800 bg-gray-950 space-y-2">
-          <Link
-            href="/"
-            className="flex items-center gap-3 px-4 py-2 text-sm font-medium text-gray-400 hover:text-white transition-colors rounded-lg hover:bg-gray-900"
-          >
-            <FaArrowLeft className="text-xs" />
-            <span>Back to Website</span>
-          </Link>
-          <button
-            onClick={() => signOut({ callbackUrl: "/" })}
-            className="w-full flex items-center gap-3 px-4 py-2 text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-all rounded-lg"
-          >
-            <FaSignOutAlt />
-            <span>Logout</span>
-          </button>
-        </div>
-      </aside>
+      {/* Mobile top bar + drawer */}
+      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between bg-navy px-4 md:hidden">
+        <span className="flex items-center gap-2 text-sm font-semibold text-[#fff]">
+          <span className="relative h-8 w-8 overflow-hidden rounded-md bg-[#fff]"><Image src="/main_logo.png" alt="" fill sizes="32px" className="object-contain p-0.5" /></span>
+          Gymkhana portal
+        </span>
+        <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid h-10 w-10 place-items-center rounded-lg text-[#fff] hover:bg-[#fff]/10">
+          <FaBars />
+        </button>
+      </div>
+      <AnimatePresence>
+        {drawer && (
+          <>
+            <motion.div className="fixed inset-0 z-50 bg-navy/50 backdrop-blur-sm md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDrawer(false)} />
+            <motion.aside
+              className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-navy shadow-2xl md:hidden"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.3, ease: EASE }}
+            >
+              <div className="relative">
+                <Brand labelled />
+                <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-[#fff] hover:bg-[#fff]/10">
+                  <FaTimes />
+                </button>
+              </div>
+              <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+                {links.map((l) => <Item key={l.href} link={l} labelled />)}
+              </nav>
+              <Footer labelled />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </>
   );
-};
-
-export default Sidebar;
+}

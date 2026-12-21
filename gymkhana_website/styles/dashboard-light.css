@@ -1,0 +1,125 @@
+/* Light theme for the dashboards (Figma picks 28 to 32).
+   The dashboard pages were written for a dark theme with gray-950/900/800
+   surfaces, white text and yellow accents. Rather than rewrite some fifty
+   pages, this file remaps those utilities inside .dash-light to the site's
+   light navy and blue palette. The rules sit in the utilities layer behind
+   :where(), so a page's own hover: and focus: utilities still win. New components should use theme tokens
+   (bg-navy, text-ink, text-[#fff]) so they are not caught by the remap. */
+
+.dash-light { background-color: #f5f8fc; color: #112e56; }
+
+/* Smooth colour changes everywhere in the dashboards */
+@layer base {
+  .dash-light :where(a, button, input, select, textarea) {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Pages fade up when you move between them */
+@keyframes dash-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dash-page { animation: dash-page-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@layer utilities {
+:where(.dash-light) .bg-gray-950 { background-color: #f5f8fc; }
+:where(.dash-light) .bg-gray-950\/50 { background-color: #f5f8fc; }
+:where(.dash-light) .bg-gray-950\/30 { background-color: #f7f9fd; }
+:where(.dash-light) .bg-gray-950\/60 { background-color: #f5f8fc; }
+:where(.dash-light) .bg-gray-950\/80 { background-color: #f5f8fc; }
+:where(.dash-light) .bg-gray-900 { background-color: #ffffff; }
+:where(.dash-light) .bg-gray-900\/50 { background-color: #ffffff; }
+:where(.dash-light) .bg-gray-900\/40 { background-color: #ffffff; }
+:where(.dash-light) .bg-gray-800 { background-color: #eef5fd; }
+:where(.dash-light) .bg-gray-800\/50 { background-color: #f2f7fd; }
+:where(.dash-light) .bg-gray-800\/30 { background-color: #f5f9fe; }
+:where(.dash-light) .bg-gray-700 { background-color: #e2ecf8; }
+:where(.dash-light) .bg-black { background-color: #f5f8fc; }
+:where(.dash-light) .bg-black\/20 { background-color: rgba(7,35,75,.06); }
+:where(.dash-light) .bg-white\/5 { background-color: rgba(7,35,75,.03); }
+:where(.dash-light) .bg-yellow-500 { background-color: #164da0; }
+:where(.dash-light) .bg-yellow-500\/10 { background-color: rgba(22,77,160,.08); }
+:where(.dash-light) .bg-yellow-500\/20 { background-color: rgba(22,77,160,.12); }
+:where(.dash-light) .bg-yellow-600\/20 { background-color: rgba(22,77,160,.12); }
+:where(.dash-light) .bg-yellow-900\/20 { background-color: rgba(22,77,160,.08); }
+:where(.dash-light) .hover\:bg-gray-800:hover { background-color: #eef5fd; }
+:where(.dash-light) .hover\:bg-gray-800\/50:hover { background-color: #f2f7fd; }
+:where(.dash-light) .hover\:bg-gray-800\/30:hover { background-color: #f5f9fe; }
+:where(.dash-light) .hover\:bg-gray-700:hover { background-color: #e2ecf8; }
+:where(.dash-light) .hover\:bg-gray-600:hover { background-color: #d4e3f4; }
+:where(.dash-light) .hover\:bg-gray-900:hover { background-color: #f5f8fc; }
+:where(.dash-light) .hover\:bg-gray-900\/50:hover { background-color: #f5f8fc; }
+:where(.dash-light) .hover\:bg-gray-950\/80:hover { background-color: #eef5fd; }
+:where(.dash-light) .hover\:bg-yellow-400:hover { background-color: #0f3b7d; }
+:where(.dash-light) .hover\:bg-yellow-600\/30:hover { background-color: rgba(22,77,160,.16); }
+:where(.dash-light) .group:hover .group-hover\:bg-gray-700 { background-color: #e2ecf8; }
+:where(.dash-light) .border-gray-900 { border-color: #e3edf8; }
+:where(.dash-light) .border-gray-800 { border-color: #d4e3f4; }
+:where(.dash-light) .border-gray-800\/50 { border-color: #e3edf8; }
+:where(.dash-light) .border-gray-700 { border-color: #c5d6ec; }
+:where(.dash-light) .border-gray-700\/50 { border-color: #d4e3f4; }
+:where(.dash-light) .border-gray-600 { border-color: #b3c7e0; }
+:where(.dash-light) .border-white\/5 { border-color: #e3edf8; }
+:where(.dash-light) .border-white\/10 { border-color: #d4e3f4; }
+:where(.dash-light) .border-yellow-500 { border-color: #164da0; }
+:where(.dash-light) .border-yellow-500\/50 { border-color: rgba(22,77,160,.45); }
+:where(.dash-light) .border-yellow-500\/30 { border-color: rgba(22,77,160,.3); }
+:where(.dash-light) .border-yellow-500\/20 { border-color: rgba(22,77,160,.2); }
+:where(.dash-light) .border-yellow-600\/50 { border-color: rgba(22,77,160,.45); }
+:where(.dash-light) .border-yellow-600\/30 { border-color: rgba(22,77,160,.3); }
+:where(.dash-light) .hover\:border-gray-700:hover { border-color: #b3c7e0; }
+:where(.dash-light) .hover\:border-gray-600:hover { border-color: #a3b9d6; }
+:where(.dash-light) .hover\:border-gray-500:hover { border-color: #8aa0b8; }
+:where(.dash-light) .hover\:border-white:hover { border-color: #164da0; }
+:where(.dash-light) .hover\:border-yellow-500:hover { border-color: #164da0; }
+:where(.dash-light) .hover\:border-yellow-500\/50:hover { border-color: rgba(22,77,160,.45); }
+:where(.dash-light) .hover\:border-yellow-500\/30:hover { border-color: rgba(22,77,160,.3); }
+:where(.dash-light) .focus\:border-yellow-500:focus { border-color: #164da0; }
+:where(.dash-light) .focus\:border-gray-700:focus { border-color: #b3c7e0; }
+:where(.dash-light) .focus\:ring-yellow-500\/50:focus { --tw-ring-color: rgba(22,77,160,.35); }
+:where(.dash-light) .divide-gray-800 > :not(:last-child) { border-color: #d4e3f4; }
+:where(.dash-light) .text-white { color: #112e56; }
+:where(.dash-light) .text-gray-200 { color: #1d3a63; }
+:where(.dash-light) .text-gray-300 { color: #22406a; }
+:where(.dash-light) .text-gray-400 { color: #476381; }
+:where(.dash-light) .text-gray-500 { color: #5c7694; }
+:where(.dash-light) .text-gray-600 { color: #7189a5; }
+:where(.dash-light) .text-gray-700 { color: #8aa0b8; }
+:where(.dash-light) .text-yellow-500 { color: #164da0; }
+:where(.dash-light) .text-yellow-400 { color: #164da0; }
+:where(.dash-light) .text-yellow-600 { color: #164da0; }
+:where(.dash-light) .text-yellow-500\/80 { color: #164da0; }
+:where(.dash-light) .text-red-400 { color: #b33a3a; }
+:where(.dash-light) .text-red-300 { color: #b33a3a; }
+:where(.dash-light) .text-green-400 { color: #1f7a4d; }
+:where(.dash-light) .text-emerald-400 { color: #1f7a4d; }
+:where(.dash-light) .text-blue-400 { color: #164da0; }
+:where(.dash-light) .text-blue-300 { color: #164da0; }
+:where(.dash-light) .text-sky-400 { color: #1e6fb8; }
+:where(.dash-light) .text-purple-400 { color: #6b3fa0; }
+:where(.dash-light) .text-orange-400 { color: #c2410c; }
+:where(.dash-light) .text-orange-300 { color: #c2410c; }
+:where(.dash-light) .text-orange-200\/70 { color: #9a3412; }
+:where(.dash-light) .text-pink-400 { color: #be185d; }
+:where(.dash-light) .text-cyan-400 { color: #0e7490; }
+:where(.dash-light) .text-amber-400 { color: #a66a00; }
+:where(.dash-light) .text-indigo-400 { color: #4338ca; }
+:where(.dash-light) .hover\:text-white:hover { color: #07234b; }
+:where(.dash-light) .hover\:text-yellow-500:hover { color: #164da0; }
+:where(.dash-light) .hover\:text-yellow-300:hover { color: #164da0; }
+:where(.dash-light) .hover\:text-black:hover { color: #07234b; }
+:where(.dash-light) .group:hover .group-hover\:text-white { color: #07234b; }
+:where(.dash-light) .group:hover .group-hover\:text-yellow-500 { color: #164da0; }
+:where(.dash-light) :is(.from-gray-900) { --tw-gradient-from: #ffffff; }
+:where(.dash-light) :is(.to-gray-800, .to-gray-950) { --tw-gradient-to: #eef5fd; }
+:where(.dash-light) .via-gray-700 { --tw-gradient-via: #f5f8fc; }
+:where(.dash-light) :is(.from-yellow-600\/20) { --tw-gradient-from: rgba(22,77,160,.10); }
+:where(.dash-light) :is(.to-yellow-600\/10) { --tw-gradient-to: rgba(22,77,160,.04); }
+:where(.dash-light) :is(input, textarea, select)::placeholder { color: #8aa0b8; }
+:where(.dash-light) :is(input, textarea, select) { color-scheme: light; }
+:where(.dash-light) select option { background: #fff; color: #112e56; }
+:where(.dash-light) :is(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-red-500, .bg-red-600, .bg-green-500, .bg-green-600, .bg-emerald-500, .bg-emerald-600, .bg-purple-500, .bg-purple-600, .bg-orange-500, .bg-orange-600, .bg-indigo-600, .bg-yellow-500, .bg-brand, .bg-navy, .bg-sky-600, .bg-pink-600, .bg-teal-600) { color: #fff; }
+:where(.dash-light) :is(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-red-500, .bg-red-600, .bg-green-500, .bg-green-600, .bg-emerald-500, .bg-emerald-600, .bg-purple-500, .bg-purple-600, .bg-orange-500, .bg-orange-600, .bg-indigo-600, .bg-yellow-500, .bg-brand, .bg-navy, .bg-sky-600, .bg-pink-600, .bg-teal-600) :is(.text-white, .text-black, .text-gray-900, .text-gray-950, .text-gray-200, .text-gray-300, .text-gray-400, svg) { color: #fff; }
+:where(.dash-light) :is([class~="hover:bg-blue-500"], [class~="hover:bg-blue-600"], [class~="hover:bg-blue-700"], [class~="hover:bg-red-500"], [class~="hover:bg-red-600"], [class~="hover:bg-green-500"], [class~="hover:bg-green-600"], [class~="hover:bg-purple-600"], [class~="hover:bg-orange-400"], [class~="hover:bg-orange-500"], [class~="hover:bg-yellow-400"], [class~="hover:bg-emerald-600"]):hover { color: #fff; }
+:where(.dash-light) :is([class~="hover:bg-blue-500"], [class~="hover:bg-blue-600"], [class~="hover:bg-blue-700"], [class~="hover:bg-red-500"], [class~="hover:bg-red-600"], [class~="hover:bg-green-500"], [class~="hover:bg-green-600"], [class~="hover:bg-purple-600"], [class~="hover:bg-orange-400"], [class~="hover:bg-orange-500"], [class~="hover:bg-yellow-400"], [class~="hover:bg-emerald-600"]):hover * { color: #fff; }
+}

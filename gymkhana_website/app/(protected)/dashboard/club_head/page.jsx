@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import RingStat from "@/components/dashboard/RingStat";
 import { auth } from "@/auth";
 import { query } from "@/config/db";
 import { FaClock, FaCheckCircle, FaTimesCircle, FaArrowRight, FaFileAlt, FaUserGraduate } from "react-icons/fa";
@@ -33,6 +34,7 @@ async function getStats() {
 
 export default async function ClubHeadOverview() {
   const { stats, recentFiles } = await getStats();
+  const ringTotal = Number(stats.pending_count || 0) + Number(stats.approved_count || 0) + Number(stats.rejected_count || 0);
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8 pb-20">
@@ -51,7 +53,7 @@ export default async function ClubHeadOverview() {
       {/* --- STATS CARDS (Grid Layout - Matches DOSA) --- */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6">
         {/* Active - Primary Blue */}
-        <StatsCard
+        <StatsCard total={ringTotal}
           icon={<FaClock />}
           color="text-blue-400"
           bg="bg-blue-500/10"
@@ -61,7 +63,7 @@ export default async function ClubHeadOverview() {
           label="active proposals"
           shadow="shadow-[0_0_15px_rgba(59,130,246,0.3)]"
         />
-        <StatsCard
+        <StatsCard total={ringTotal}
           icon={<FaCheckCircle />}
           color="text-green-500"
           border="border-gray-800"
@@ -71,7 +73,7 @@ export default async function ClubHeadOverview() {
         />
         {/* On mobile, make the 3rd card span full width */}
         <div className="col-span-2 md:col-span-1">
-          <StatsCard
+          <StatsCard total={ringTotal}
             icon={<FaTimesCircle />}
             color="text-red-500"
             border="border-gray-800"
@@ -92,19 +94,7 @@ export default async function ClubHeadOverview() {
 }
 
 // --- Components with Dynamic Theme Props ---
-const StatsCard = ({ icon, color, bg, border, title, value, label, shadow }) => (
-  <div className={`bg-gray-900 border ${border || 'border-gray-800'} p-4 md:p-6 rounded-2xl relative overflow-hidden group hover:border-gray-600 transition-all ${shadow || ''} h-full`}>
-    {/* Icon: Smaller on mobile */}
-    <div className={`absolute top-0 right-0 p-3 md:p-4 opacity-10 group-hover:opacity-20 transition-opacity text-5xl md:text-8xl ${color}`}>{icon}</div>
-
-    <h3 className="text-gray-400 font-medium text-[10px] md:text-sm uppercase tracking-wider">{title}</h3>
-
-    <div className="mt-2 md:mt-4 flex items-baseline gap-1.5 md:gap-2">
-      <span className="text-2xl md:text-4xl font-bold text-white">{value}</span>
-      <span className={`text-[10px] md:text-sm ${color}`}>{label}</span>
-    </div>
-  </div>
-);
+const StatsCard = (props) => <RingStat {...props} />;
 
 const RecentList = ({ files, role, theme }) => (
   <div className={`bg-gray-900 border border-gray-800 rounded-2xl p-5 md:p-6`}>
