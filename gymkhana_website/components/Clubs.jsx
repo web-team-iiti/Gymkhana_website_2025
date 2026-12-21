@@ -1,824 +1,397 @@
 "use client";
 
-import { useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useMotionValueEvent,
-  useSpring,
-  useTransform,
-} from "motion/react";
-import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
-import TypeWriter from "../animations/TypeWriter";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/animations/useReducedMotion";
+import { clubs as defaultClubs, CATEGORY_HREF } from "@/data/clubs";
 
-// 🧩 Mock Data
-const mockClubs = [
-  // ==========================
-  // 1. TECHNICAL CLUBS
-  // ==========================
-  {
-    id: 1,
-    name: "Aeromodelling Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "Design, build, and fly! We deal with UAVs, drones, and miniaturized aircrafts, participating in technical fests across the country.",
-    imageUrl: "/aeroclub.jpg",
-  },
-  {
-    id: 2,
-    name: "Astronomy Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "A hub for cosmic exploration. We organize stargazing sessions, telescope workshops, and discuss the mysteries of the universe.",
-    imageUrl: "/astronomyclub.jpg",
-  },
-  {
-    id: 3,
-    name: "CAE Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "Computer-Aided Engineering Club. We solve engineering problems using simulation software like ANSYS and Abaqus.",
-    imageUrl: "/cae.png",
-  },
-  {
-    id: 4,
-    name: "CFA Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "The Finance and Analytics Club. We prepare students for corporate finance, algorithmic trading, and data analysis roles.",
-    imageUrl: "/CFA.jpg",
-  },
-  {
-    id: 5,
-    name: "Concrete Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "Exploring civil engineering and sustainable construction. We conduct workshops on structural design and concrete technology.",
-    imageUrl: "/concreate.jpg",
-  },
-  {
-    id: 6,
-    name: "Electronics Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "For the hardware fanatics. We explore IoT, embedded systems, and circuit design through hands-on workshops and hackathons.",
-    imageUrl: "/electronics.png",
-  },
-  {
-    id: 7,
-    name: "Cynaptics",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "The AI & ML Club. We work on neural networks, deep learning projects, and compete in Kaggle competitions.",
-    imageUrl: "/cynaptics.jpg",
-  },
-  {
-    id: 8,
-    name: "GDSC",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "Google Developer Student Club. We focus on Web Dev, App Dev, and Cloud Computing, empowering students with Google technologies.",
-    imageUrl: "/gdsc.png",
-  },
-  {
-    id: 9,
-    name: "Gymkhana Web Team",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "The tech backbone of the institute. We develop and maintain the official websites, portals, and apps for the Gymkhana.",
-    imageUrl: "/Web_Team_Logo.aeedf74e.png",
-  },
-  {
-    id: 10,
-    name: "IVDC",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "Intelligent Vehicle Design Club. We design autonomous and electric concept vehicles for competitions like Formula Student.",
-    imageUrl: "/ivdc.jpg",
-  },
-  {
-    id: 11,
-    name: "Metacryst",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "Materials Science Club. We explore crystallography, metallurgy, and smart materials through research and experiments.",
-    imageUrl: "/MetaCryst Logo1.a914f007.png",
-  },
-  {
-    id: 12,
-    name: "Programming Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "The coding hub. We focus on Competitive Programming (CP), DSA, Cybersecurity, and open-source development.",
-    imageUrl: "/pclub.png",
-  },
-  {
-    id: 13,
-    name: "Quantum Computing",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "Exploring the future of computing. We study quantum algorithms, cryptography, and Qiskit implementations.",
-    imageUrl: "/quantum computing.abcb2b09.jpg",
-  },
-  {
-    id: 14,
-    name: "Robotics Club",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "We build machines that move. From line followers and micromouse to humanoids and industrial arms.",
-    imageUrl: "/robotics.jpg",
-  },
-  {
-    id: 15,
-    name: "Biocrats",
-    category: "Technical",
-    tag: "TECHNICAL",
-    description:
-      "The Biotech Club. We explore bioinformatics, genetic engineering, and synthetic biology through seminars and projects.",
-    imageUrl: "/Biocrats.jpg",
-  },
-
-  // ==========================
-  // 2. SPORTS CLUBS
-  // ==========================
-  {
-    id: 16,
-    name: "Athletics Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Run, Jump, Throw. We focus on track and field events, endurance training, and physical conditioning.",
-    imageUrl: "/athletics.png",
-  },
-  {
-    id: 17,
-    name: "Aquatics Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Dive in! We conduct swimming training, water polo matches, and promote aquatic fitness.",
-    imageUrl: "/aquatics.jpg",
-  },
-  {
-    id: 18,
-    name: "Badminton Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Smash it! A community for badminton lovers offering coaching, practice courts, and tournaments.",
-    imageUrl: "/Badminton_club.png",
-  },
-  {
-    id: 19,
-    name: "Basketball Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Dribble and Shoot. We focus on team strategy, drills, and high-intensity inter-college matches.",
-    imageUrl: "/basketball.png",
-  },
-  {
-    id: 20,
-    name: "Chess Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Checkmate. A club for strategic minds to practice tactics, openings, and compete in rapid/blitz tournaments.",
-    imageUrl: "/chess.jpg",
-  },
-  {
-    id: 21,
-    name: "Cricket Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "The gentlemen's game. We host net practice, inter-batch leagues, and represent the institute in tournaments.",
-    imageUrl: "/cricket.jpg",
-  },
-  {
-    id: 22,
-    name: "Football Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "The beautiful game. We focus on stamina, tactical discipline, and teamwork on the field.",
-    imageUrl: "/football.jpg",
-  },
-  {
-    id: 23,
-    name: "Squash Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "High-intensity court action. We offer training for agility, reflex improvement, and friendly matches.",
-    imageUrl: "/squash.png",
-  },
-  {
-    id: 24,
-    name: "Tennis Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Ace your game. Lawn tennis coaching and matches for beginners and advanced players alike.",
-    imageUrl: "/tennis.jpg",
-  },
-  {
-    id: 25,
-    name: "Table Tennis Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Spin and Smash. Fast-paced ping pong action with regular practice sessions and competitions.",
-    imageUrl: "/tabletennis.png",
-  },
-  {
-    id: 26,
-    name: "Volleyball Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Bump, Set, Spike. We foster teamwork and agility through regular volleyball training.",
-    imageUrl: "/vollyball.png",
-  },
-  {
-    id: 27,
-    name: "Yoga Club",
-    category: "Sports",
-    tag: "SPORTS",
-    description:
-      "Mind and Body. We promote wellness through asanas, meditation, and flexibility workshops.",
-    imageUrl: "/gym.jpg",
-  },
-
-  // ==========================
-  // 3. CULTURAL CLUBS
-  // ==========================
-  {
-    id: 28,
-    name: "Aaina (Dramatics)",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "The Dramatics Society. We perform street plays (Nukkad), stage plays, and mimes to showcase emotions and social causes.",
-    imageUrl: "/aaina_logo.png",
-  },
-  {
-    id: 29,
-    name: "Cinephiles",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "The Movie Club. A haven for cinema lovers. We organize screenings, filmmaking workshops, and movie discussions.",
-    imageUrl: "/cinephiles.jpg",
-  },
-  {
-    id: 30,
-    name: "Kaizen Dance Crew",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "The official dance club. We express ourselves through Hip-hop, Contemporary, Bollywood, and Classical dance forms.",
-    imageUrl: "/alphad.jpg",
-  },
-  {
-    id: 31,
-    name: "Music Club",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "For the melody makers. We are a group of vocalists and instrumentalists who jam, perform, and live for music.",
-    imageUrl: "/Music.jpg",
-  },
-  {
-    id: 32,
-    name: "Kalakriti (Fine Arts)",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "The Fine Arts Club. From sketching and painting to digital art and crafting, we color the campus with creativity.",
-    imageUrl: "/kalakriti.png",
-  },
-  {
-    id: 33,
-    name: "Literary Club",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "For the wordsmiths. We organize poetry slams, creative writing workshops, debates, and open mic nights.",
-    imageUrl: "/literary.jpg",
-  },
-  {
-    id: 34,
-    name: "Debating Society",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "The voice of reason. We hone public speaking and argumentation skills through parliamentary debates and MUNs.",
-    imageUrl: "/Debsoc.jpg",
-  },
-  {
-    id: 35,
-    name: "Mystic Hues",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "The Photography & Design Club. We capture moments through lenses and create visual stories through graphic design.",
-    imageUrl: "/Mystichues.png",
-  },
-  {
-    id: 36,
-    name: "Quiz Club",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "For the trivia buffs. We conduct quizzes on general knowledge, pop culture, sports, technology, and more.",
-    imageUrl: "/quiz.jpg",
-  },
-  {
-    id: 37,
-    name: "EBSB Club",
-    category: "Cultural",
-    tag: "CULTURAL",
-    description:
-      "Ek Bharat Shreshtha Bharat. We celebrate the cultural diversity of India through exchange programs and ethnic events.",
-    imageUrl: "/ebsb.png",
-  },
-  {
-    id: 38,
-    name: "Gaming Club",
-    category: "Cultural",
-    tag: "CULTURAL", // Often considered Cultural/Recreational
-    description:
-      "The Esports hub. We organize competitive gaming tournaments for PC and mobile games like Valorant, CS:GO, and BGMI.",
-    imageUrl: "/gaming.png",
-  },
-];
 // ------------------------------------------------------
 // Config
 // ------------------------------------------------------
 const CATS = {
-  TECHNICAL: {
-    label: "Technical",
-    accent: "#93c5fd",
-    textAccent: "#1d4ed8",
-    bg: "#eff6ff",
-  },
-  SPORTS: {
-    label: "Sports",
-    accent: "#6ee7b7",
-    textAccent: "#15803d",
-    bg: "#f0fdf4",
-  },
-  CULTURAL: {
-    label: "Cultural",
-    accent: "#f0abfc",
-    textAccent: "#a21caf",
-    bg: "#fdf4ff",
-  },
+  TECHNICAL: { label: "Technical", accent: "#1f7a4d", onDark: "#7be0a8" },
+  CULTURAL: { label: "Cultural", accent: "#b33a3a", onDark: "#ff9c9c" },
+  SPORTS: { label: "Sports", accent: "#1e6fb8", onDark: "#8cc4ff" },
 };
-const ORDER = ["TECHNICAL", "SPORTS", "CULTURAL"];
+const ORDER = ["TECHNICAL", "CULTURAL", "SPORTS"];
+const SPOTLIGHT_MS = 3000; // time each club stays on the stage
+const STAGE_FADE = 1.1; // seconds for the crossfade between two clubs
+const UP_NEXT = 5; // rows in the "Up next" list
+const PREVIEW = 3; // club names shown in a closed council column
 
-const PER_CAT = 5; // clubs per category in the cover-flow
-const FLOW = ORDER.flatMap((tag) =>
-  mockClubs.filter((c) => c.tag === tag).slice(0, PER_CAT),
-);
-const FLOW_STEP = 68; // % of card width between neighbouring cards
-const BENTO_INITIAL = 16; // cards shown before "Show all"
+// Photos for the council columns (stills from the hero reel for now).
+const COLUMN_PHOTO = {
+  TECHNICAL: "/images/home/tech-meet.jpg",
+  CULTURAL: "/images/home/closing-ceremony.jpg",
+  SPORTS: "/images/home/campus-group.jpg",
+};
+
+// Interleave the categories so "All" rotates Technical, Cultural, Sports, ...
+const interleave = (allClubs) => {
+  const lists = ORDER.map((tag) => allClubs.filter((c) => c.tag === tag));
+  const out = [];
+  for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) {
+    lists.forEach((l) => l[i] && out.push(l[i]));
+  }
+  return out;
+};
 
 // ------------------------------------------------------
-// Shared: blurred backdrop + crisp image (works for logos and photos)
+// PART 1: Spotlight stage (Figma "Clubs option D")
 // ------------------------------------------------------
-const ClubArt = ({ src, alt, className = "", pad = "p-3" }) => (
-  <div className={`relative overflow-hidden ${className}`}>
+const StageArt = ({ club }) => (
+  <>
+    {/* club images are mostly logos, so the logo is blown up and blurred as a backdrop */}
     <img
-      src={src}
+      src={club.imageUrl}
       alt=""
       aria-hidden="true"
-      className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-xl"
+      className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl"
     />
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      className={`relative h-full w-full object-contain ${pad}`}
+    <div
+      aria-hidden="true"
+      className="absolute inset-0"
+      style={{
+        background: `linear-gradient(135deg, ${CATS[club.tag].accent}cc 0%, #07234be6 55%, #041833f5 100%)`,
+      }}
     />
-  </div>
+  </>
 );
 
-// ------------------------------------------------------
-// PART 1: Scroll-driven cover-flow
-// ------------------------------------------------------
-const CoverCard = ({ club, index, pos }) => {
-  const accent = CATS[club.tag]?.accent ?? "#93c5fd";
+const ClubSpotlight = ({ allClubs }) => {
+  const reduce = useReducedMotion();
+  const ALL_ROTATION = useMemo(() => interleave(allClubs), [allClubs]);
+  const [filter, setFilter] = useState("ALL");
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [cycle, setCycle] = useState(0); // bumps when the timer restarts, so the bar restarts too
 
-  const d = useTransform(pos, (v) => index - v);
-  const x = useTransform(d, (v) => `${v * FLOW_STEP}%`);
-  const scale = useTransform(d, (v) => Math.max(1 - Math.abs(v) * 0.16, 0.55));
-  const opacity = useTransform(d, (v) => Math.max(1 - Math.abs(v) * 0.3, 0));
-  const rotateY = useTransform(d, (v) => Math.max(Math.min(v * -28, 50), -50));
-  const filter = useTransform(
-    d,
-    (v) => `blur(${Math.min(Math.abs(v), 2.5) * 2.5}px)`,
-  );
-  const zIndex = useTransform(d, (v) => 100 - Math.round(Math.abs(v) * 10));
+  const list =
+    filter === "ALL" ? ALL_ROTATION : allClubs.filter((c) => c.tag === filter);
+  const n = list.length;
+  const club = list[index % n];
+  const cat = CATS[club.tag];
+
+  const go = useCallback((i) => setIndex(((i % n) + n) % n), [n]);
+
+  // auto-advance every SPOTLIGHT_MS; only hovering the stage pauses it
+  useEffect(() => {
+    if (reduce || paused) return undefined;
+    setCycle((c) => c + 1);
+    const t = setTimeout(() => go(index + 1), SPOTLIGHT_MS);
+    return () => clearTimeout(t);
+  }, [index, paused, reduce, go, filter]);
+
+  const upNext = Array.from({ length: Math.min(UP_NEXT, n) }, (_, k) => ({
+    club: list[(index + k) % n],
+    pos: (index + k) % n,
+    k,
+  }));
 
   return (
-    <motion.div
-      style={{
-        x,
-        scale,
-        opacity,
-        rotateY,
-        filter,
-        zIndex,
-        transformPerspective: 1100,
-      }}
-      data-cover-card
-      className="absolute left-1/2 top-1/2 -ml-[7.5rem] -mt-[12rem] h-[24rem] w-60 overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-b from-gray-800 to-gray-950 text-white shadow-2xl backdrop-blur-sm sm:-ml-[9rem] sm:-mt-[14rem] sm:h-[28rem] sm:w-72"
+    <section
+      id="clubs"
+      aria-labelledby="clubs-heading"
+      className="relative scroll-mt-12 overflow-hidden bg-[#041833] py-16 text-white md:py-20"
     >
-      <ClubArt src={club.imageUrl} alt={club.name} className="h-[52%]" />
-      <div className="p-5">
-        <span
-          className="rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-widest"
-          style={{ backgroundColor: `${accent}26`, color: accent }}
-        >
-          {club.tag}
-        </span>
-        <h3 className="mt-3 text-xl font-semibold leading-tight sm:text-2xl">
-          {club.name}
-        </h3>
-        <p className="mt-2 line-clamp-3 text-xs leading-5 text-gray-300 sm:text-sm">
-          {club.description}
-        </p>
-      </div>
-    </motion.div>
-  );
-};
-
-const CoverFlow = () => {
-  const n = FLOW.length;
-
-  const position = useMotionValue(0);
-  const pos = useSpring(position, { stiffness: 180, damping: 30, mass: 0.4 });
-  const progress = useTransform(pos, [0, n - 1], [0, 1]);
-
-  const stops = ORDER.map(
-    (_, k) => (k * PER_CAT + (PER_CAT - 1) / 2) / (n - 1),
-  );
-  const backgroundColor = useTransform(
-    progress,
-    stops,
-    ORDER.map((t) => CATS[t].bg),
-  );
-
-  const [current, setCurrent] = useState(0);
-  useMotionValueEvent(pos, "change", (v) => setCurrent(Math.round(v)));
-
-  const goTo = (index) => {
-    position.set(Math.min(Math.max(index, 0), n - 1));
-  };
-
-  const onWheel = (event) => {
-    const delta =
-      Math.abs(event.deltaX) > Math.abs(event.deltaY)
-        ? event.deltaX
-        : event.deltaY;
-    const deltaScale =
-      event.deltaMode === 1
-        ? 16
-        : event.deltaMode === 2
-          ? window.innerHeight
-          : 1;
-    const nextPosition = position.get() + (delta * deltaScale) / 220;
-
-    if (
-      (delta > 0 && position.get() < n - 1) ||
-      (delta < 0 && position.get() > 0)
-    ) {
-      event.preventDefault();
-      position.set(Math.min(Math.max(nextPosition, 0), n - 1));
-    }
-  };
-
-  const active = FLOW[current] ?? FLOW[0];
-  const cat = CATS[active.tag];
-
-  return (
-    <section className="relative h-screen">
+      {/* accent glow follows the council of the club on stage */}
       <motion.div
-        style={{ backgroundColor }}
-        onWheel={onWheel}
-        className="sticky top-0 h-screen overflow-hidden text-gray-900"
-      >
-        {/* accent glow behind the centred card */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-3xl transition-colors duration-700"
-          style={{ backgroundColor: cat.accent }}
-        />
+        aria-hidden="true"
+        animate={{ backgroundColor: cat.accent }}
+        transition={{ duration: 0.8 }}
+        className="pointer-events-none absolute -left-40 bottom-0 h-[28rem] w-[40rem] rounded-full opacity-35 blur-[140px]"
+      />
 
-        {/* header */}
-        <div className="outfit-font absolute left-6 top-10 z-[200] sm:left-12">
-          <p className="text-xs font-bold uppercase tracking-widest text-gray-600">
-            Our clubs
-          </p>
-          <h2 className="mt-2 text-3xl font-light leading-tight sm:text-5xl">
-            Explore the diverse
-            <br />
-            clubs of IIT Indore
-          </h2>
-          <AnimatePresence mode="wait">
-            <motion.p
-              key={active.tag}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25 }}
-              className="mt-4 text-sm font-semibold uppercase tracking-widest"
-              style={{ color: cat.textAccent }}
+      <div className="container-site relative">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="eyebrow mb-2 text-[#bcd5f4]">Club spotlight</p>
+            <h2
+              id="clubs-heading"
+              className="text-3xl font-bold leading-tight tracking-tight sm:text-[2.3rem] sm:leading-[2.7rem]"
             >
-              {cat.label}
-            </motion.p>
-          </AnimatePresence>
-        </div>
-
-        {/* stage */}
-        <div className="absolute inset-0 select-none">
-          {FLOW.map((club, i) => (
-            <CoverCard key={club.id} club={club} index={i} pos={pos} />
-          ))}
-        </div>
-
-        <div className="absolute inset-x-0 bottom-8 z-[200] flex flex-col items-center gap-3">
-          <p className="font-mono text-xs text-gray-600">
-            {String(current + 1).padStart(2, "0")} /{" "}
-            {String(n).padStart(2, "0")}
-            <span className="ml-3 uppercase tracking-widest">
-              Scroll to explore
-            </span>
-          </p>
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => goTo(current - 1)}
-              disabled={current === 0}
-              aria-label="Previous club"
-              className="rounded-full p-2 text-gray-600 transition-colors hover:text-gray-950 disabled:opacity-30"
-            >
-              <FaArrowLeft aria-hidden="true" size={14} />
-            </button>
-            <div className="h-[2px] w-40 overflow-hidden rounded-full bg-gray-900/15">
-              <motion.div
-                style={{ scaleX: progress, backgroundColor: cat.textAccent }}
-                className="h-full origin-left"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => goTo(current + 1)}
-              disabled={current === n - 1}
-              aria-label="Next club"
-              className="rounded-full p-2 text-gray-600 transition-colors hover:text-gray-950 disabled:opacity-30"
-            >
-              <FaArrowRight aria-hidden="true" size={14} />
-            </button>
+              Explore our clubs
+            </h2>
+          </div>
+          <div
+            role="tablist"
+            aria-label="Club category"
+            className="flex flex-wrap gap-1 rounded-full border border-white/15 bg-white/5 p-1"
+          >
+            {["ALL", ...ORDER].map((tag) => {
+              const selected = filter === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setFilter(tag);
+                    setIndex(0);
+                  }}
+                  className={`rounded-full px-4 py-2 text-[13px] font-semibold transition-colors ${
+                    selected ? "bg-white text-navy" : "text-[#bcd5f4] hover:text-white"
+                  }`}
+                >
+                  {tag === "ALL" ? "All" : CATS[tag].label}
+                </button>
+              );
+            })}
           </div>
         </div>
-      </motion.div>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_24.75rem]">
+          {/* Stage */}
+          <div
+            className="relative min-h-[28rem] overflow-hidden rounded-[28px] bg-navy sm:min-h-[35rem]"
+            aria-live="polite"
+            onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+            onPointerLeave={() => setPaused(false)}
+          >
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={club.id}
+                initial={reduce ? false : { opacity: 0, scale: 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={reduce ? undefined : { opacity: 0, scale: 0.99 }}
+                transition={{ duration: STAGE_FADE, ease: [0.45, 0, 0.55, 1] }}
+                className="absolute inset-0"
+              >
+                <StageArt club={club} />
+                <div className="absolute right-6 top-6 h-28 w-28 overflow-hidden rounded-full border-4 border-white/80 bg-white shadow-xl sm:right-10 sm:top-10 sm:h-44 sm:w-44">
+                  <img
+                    src={club.imageUrl}
+                    alt={`${club.name} logo`}
+                    className="h-full w-full object-contain p-3"
+                  />
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9">
+                  <span
+                    className="inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white"
+                    style={{ backgroundColor: cat.accent }}
+                  >
+                    {cat.label}
+                  </span>
+                  <h3 className="mt-3 text-3xl font-bold tracking-tight sm:text-[2.75rem] sm:leading-[3.1rem]">
+                    {club.name}
+                  </h3>
+                  <p className="mt-3 line-clamp-3 max-w-xl text-[15px] leading-6 text-[#bcd5f4] sm:text-base">
+                    {club.description}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    <Link
+                      href={CATEGORY_HREF[club.tag]}
+                      className="btn rounded-full bg-white !px-5 text-sm text-navy hover:bg-pale"
+                    >
+                      Visit club <span aria-hidden="true">→</span>
+                    </Link>
+                    <Link
+                      href={CATEGORY_HREF[club.tag]}
+                      className="btn rounded-full border border-white/70 !px-5 text-sm text-white hover:bg-white/10"
+                    >
+                      All {cat.label.toLowerCase()} clubs
+                    </Link>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Up next */}
+          <div>
+            <p className="eyebrow mb-3 px-1 text-[#bcd5f4]">Up next</p>
+            <ul className="grid gap-3">
+              {upNext.map(({ club: c, pos, k }) => {
+                const active = k === 0;
+                const cc = CATS[c.tag];
+                return (
+                  <li key={`${c.id}-${k}`}>
+                    <button
+                      type="button"
+                      onClick={() => go(pos)}
+                      aria-current={active ? "true" : undefined}
+                      className={`relative flex w-full items-center gap-4 overflow-hidden rounded-[18px] border p-3 text-left transition-colors ${
+                        active
+                          ? "border-white/25 bg-white/10"
+                          : "border-white/5 bg-white/[0.03] hover:bg-white/[0.07]"
+                      }`}
+                    >
+                      <span className="h-16 w-16 shrink-0 overflow-hidden rounded-[14px] bg-white">
+                        <img src={c.imageUrl} alt="" loading="lazy" className="h-full w-full object-contain p-1.5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[17px] font-semibold">{c.name}</span>
+                        <span className="block text-[13px] font-medium" style={{ color: cc.onDark }}>
+                          {cc.label}
+                        </span>
+                        {/* progress line under the name: fills while this club is on the stage */}
+                        <span aria-hidden="true" className="mt-2 block h-[3px] w-full overflow-hidden rounded-full bg-white/15">
+                          {active && (
+                            <motion.span
+                              key={`${club.id}-${cycle}`}
+                              className="block h-full origin-left rounded-full"
+                              style={{ backgroundColor: cc.onDark }}
+                              initial={{ scaleX: reduce ? 1 : 0 }}
+                              animate={{ scaleX: paused || reduce ? undefined : 1 }}
+                              transition={{ duration: reduce ? 0 : SPOTLIGHT_MS / 1000, ease: "linear" }}
+                            />
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-4 flex items-center justify-between px-1 text-xs text-[#bcd5f4]">
+              <span>
+                {String((index % n) + 1).padStart(2, "0")} / {String(n).padStart(2, "0")}
+              </span>
+              <div className="flex gap-2">
+                <button type="button" aria-label="Previous club" onClick={() => go(index - 1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 hover:bg-white/10">
+                  <span aria-hidden="true">←</span>
+                </button>
+                <button type="button" aria-label="Next club" onClick={() => go(index + 1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-navy hover:bg-pale">
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
 };
 
 // ------------------------------------------------------
-// PART 2: Bento grid with 3D tilt cards
+// PART 2: Find your club, council columns (Figma "Find club option E")
 // ------------------------------------------------------
-const TILT_SPRING = { stiffness: 200, damping: 20, mass: 0.4 };
-
-const TiltCard = ({ club }) => {
-  const accent = CATS[club.tag]?.accent ?? "#93c5fd";
-
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const sx = useSpring(mx, TILT_SPRING);
-  const sy = useSpring(my, TILT_SPRING);
-  const rotateX = useTransform(sy, [-0.5, 0.5], [9, -9]);
-  const rotateY = useTransform(sx, [-0.5, 0.5], [-9, 9]);
-
-  const onMove = (e) => {
-    if (e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    mx.set((e.clientX - r.left) / r.width - 0.5);
-    my.set((e.clientY - r.top) / r.height - 0.5);
-  };
-  const reset = () => {
-    mx.set(0);
-    my.set(0);
-  };
+const CouncilColumns = ({ allClubs }) => {
+  const reduce = useReducedMotion();
+  const [open, setOpen] = useState(null);
 
   return (
-    <div
-      className="group h-full [perspective:900px]"
-      onPointerMove={onMove}
-      onPointerLeave={reset}
-    >
-      <motion.div
-        style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-        className="relative h-full"
-      >
-        {/* background layer (overflow-hidden lives here so 3D isn't flattened) */}
+    <section aria-labelledby="find-club-heading" className="bg-white py-16 text-ink md:py-20">
+      <div className="container-site">
+        <p className="eyebrow mb-2 text-brand">Club directory</p>
+        <h2 id="find-club-heading" className="text-3xl font-bold leading-tight tracking-tight sm:text-[2.3rem] sm:leading-[2.7rem]">
+          Find your club
+        </h2>
+        <p className="mt-3 text-sm text-muted sm:text-base">
+          Three councils, {allClubs.length} clubs. Hover or tap a column to open its full list.
+        </p>
+
         <div
-          style={{ "--glow": accent }}
-          className="absolute inset-0 overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-b from-gray-800 to-gray-950 transition-shadow duration-500 group-hover:shadow-[0_25px_70px_-20px_var(--glow)]"
+          className="mt-8 flex flex-col gap-4 lg:h-[34rem] lg:flex-row"
+          onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(null)}
         >
-          <img
-            src={club.imageUrl}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            className="absolute inset-0 h-full w-full scale-125 object-cover opacity-30 blur-2xl transition-opacity duration-500 group-hover:opacity-50"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(160deg, ${accent}40, transparent 55%)`,
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-950/95 via-gray-900/40 to-transparent" />
+          {ORDER.map((tag) => {
+            const cat = CATS[tag];
+            const list = allClubs.filter((c) => c.tag === tag);
+            const isOpen = open === tag;
+            return (
+              <motion.div
+                key={tag}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(tag)}
+                onFocusCapture={() => setOpen(tag)}
+                // flex-grow is animated with CSS (not a motion layout animation),
+                // so the text inside never stretches while the column widens
+                style={{
+                  flexGrow: isOpen ? 2.1 : 1,
+                  flexBasis: 0,
+                  transition: reduce ? undefined : "flex-grow 650ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+                className="relative min-h-[20rem] overflow-hidden rounded-[28px] bg-navy text-white"
+              >
+                <img src={COLUMN_PHOTO[tag]} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0"
+                  style={{ background: `linear-gradient(180deg, ${cat.accent}8c 0%, #041833f2 75%)` }}
+                />
+                <div className="relative flex h-full flex-col p-7">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : tag)}
+                    className="text-left"
+                  >
+                    <span className={`block font-extrabold leading-none tracking-tighter transition-[font-size] duration-500 ${isOpen ? "text-7xl sm:text-8xl" : "text-6xl sm:text-7xl"}`}>
+                      {list.length}
+                    </span>
+                    <span className="mt-3 block text-2xl font-bold">{cat.label} clubs</span>
+                  </button>
+
+                  <div className="mt-auto pt-6">
+                    {/* the club list rises from the bottom edge of the card */}
+                    <AnimatePresence mode="wait" initial={false}>
+                      {isOpen ? (
+                        <motion.div
+                          key="open"
+                          initial={reduce ? false : { opacity: 0, y: 120 }}
+                          animate={{ opacity: 1, y: 0, transition: { duration: 0.6, delay: 0.12, ease: [0.22, 1, 0.36, 1] } }}
+                          exit={reduce ? undefined : { opacity: 0, y: 60, transition: { duration: 0.2, ease: "easeIn" } }}
+                        >
+                          <ul className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                            {list.map((c) => (
+                              <li key={c.id}>
+                                <Link
+                                  href={CATEGORY_HREF[tag]}
+                                  className="flex items-center justify-between gap-2 rounded-xl bg-white/15 px-3.5 py-2.5 text-sm font-semibold transition-colors hover:bg-white hover:text-navy"
+                                >
+                                  <span className="truncate">{c.name}</span>
+                                  <span aria-hidden="true">→</span>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                          <Link href={CATEGORY_HREF[tag]} className="btn mt-5 rounded-full bg-white text-sm text-navy hover:bg-pale">
+                            View all {list.length} {cat.label.toLowerCase()} clubs <span aria-hidden="true">→</span>
+                          </Link>
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key="closed"
+                          initial={reduce ? false : { opacity: 0, y: 16 }}
+                          animate={{ opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } }}
+                          exit={reduce ? undefined : { opacity: 0, y: 16, transition: { duration: 0.15 } }}
+                        >
+                          <ul className="space-y-1.5 text-[15px] font-medium text-[#bcd5f4]">
+                            {list.slice(0, PREVIEW).map((c) => (
+                              <li key={c.id} className="truncate">{c.name}</li>
+                            ))}
+                          </ul>
+                          {list.length > PREVIEW && (
+                            <p className="mt-4 text-[13px] font-semibold text-white/80">+ {list.length - PREVIEW} more</p>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
-
-        <div className="absolute left-4 top-4 h-14 w-14 overflow-hidden rounded-2xl bg-gray-100 shadow-xl transition-transform duration-300 [transform:translateZ(35px)] group-hover:[transform:translateZ(85px)]">
-          <img
-            src={club.imageUrl}
-            alt={club.name}
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        </div>
-
-        <span
-          className="absolute right-4 top-4 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-widest [transform:translateZ(20px)]"
-          style={{ backgroundColor: `${accent}26`, color: accent }}
-        >
-          {club.tag}
-        </span>
-
-        <div className="absolute inset-x-0 bottom-0 p-4 text-white [transform:translateZ(30px)] sm:p-5">
-          <h3 className="font-semibold leading-tight text-base sm:text-xl">
-            {club.name}
-          </h3>
-          <div className="grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-500 group-hover:grid-rows-[1fr] group-hover:opacity-100 [@media(hover:none)]:grid-rows-[1fr] [@media(hover:none)]:opacity-100">
-            <div className="min-h-0 overflow-hidden">
-              <p className="mt-2 line-clamp-2 text-xs leading-5 text-gray-300 sm:text-sm">
-                {club.description}
-              </p>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    </div>
-  );
-};
-
-const ClubBento = () => {
-  const [filter, setFilter] = useState("ALL");
-  const [expanded, setExpanded] = useState(false);
-
-  const list =
-    filter === "ALL" ? mockClubs : mockClubs.filter((c) => c.tag === filter);
-  const shown = expanded ? list : list.slice(0, BENTO_INITIAL);
-
-  return (
-    <motion.section
-      initial={false}
-      animate={{
-        backgroundColor: filter === "ALL" ? "#f8fafc" : CATS[filter].bg,
-      }}
-      transition={{ duration: 0.8 }}
-      className="px-4 py-20 text-gray-900 sm:px-6"
-    >
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-10 outfit-font flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <TypeWriter
-              as="p"
-              text="Browse everything"
-              speed={30}
-              className="text-xs font-bold uppercase tracking-widest text-gray-600"
-            />
-            <TypeWriter
-              as="h2"
-              text="Find your club"
-              speed={55}
-              delay={400}
-              cursorClassName="bg-gray-900"
-              className="mt-2 text-3xl font-semibold sm:text-5xl"
-            />
-            <TypeWriter
-              as="p"
-              text={`${list.length} clubs. Pick a category and the grid reshuffles around it.`}
-              speed={15}
-              delay={900}
-              className="mt-2 max-w-md text-sm text-gray-600 sm:text-base"
-            />
-          </div>
-        </div>
-
-      {/* 🟢 Filter Buttons - Mobile Optimized (flex-wrap) */}
-      <div className="flex flex-wrap justify-center gap-2 md:gap-4 mb-8 px-4">
-        {["ALL", "TECHNICAL", "SPORTS", "CULTURAL"].map((cat) => (
-          <motion.button
-            key={cat}
-            type="button"
-            aria-pressed={filter === cat}
-            whileHover={{ scale: 1.05, y: -5 }}
-            whileTap={{ scale: 0.9, y: 5 }}
-            transition={{ type: "spring", stiffness: 600, damping: 20 }}
-            onClick={() => {
-              setFilter(cat);
-              setExpanded(false);
-            }}
-            className={`cursor-pointer rounded-full border px-2 py-1 text-xs font-semibold shadow-sm transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a75c4e] sm:px-4 md:px-5 md:py-2 md:text-sm
-              ${
-                filter === cat
-                  ? "border-[#b96f65] bg-[#b96f65] text-white"
-                  : "border-[#d9ccc3] bg-[#fffefd] text-[#263f4b] hover:border-[#b96f65] hover:bg-[#fff3e8]"
-              }`}
-          >
-            {cat}
-          </motion.button>
-        ))}
       </div>
-
-        {/* bento grid */}
-        <motion.div
-          layout
-          className="grid auto-rows-[12rem] grid-cols-2 gap-3 md:auto-rows-[14rem] md:grid-cols-4 md:gap-4"
-        >
-          <AnimatePresence mode="popLayout">
-            {shown.map((club, i) => {
-              return (
-                <motion.div
-                  key={club.id}
-                  layout
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    layout: { type: "spring", stiffness: 260, damping: 30 },
-                    opacity: { duration: 0.3 },
-                  }}
-                  className={
-                    i % 2 === 0
-                      ? "translate-y-2 md:translate-y-4"
-                      : "-translate-y-2 md:-translate-y-4"
-                  }
-                >
-                  <TiltCard club={club} />
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
-
-        {list.length > BENTO_INITIAL && (
-          <div className="mt-10 flex justify-center">
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              className="rounded-full border border-[#b96f65] bg-white px-6 py-2 font-semibold text-[#263f4b] transition-colors hover:bg-[#fff3e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a75c4e]"
-            >
-              {expanded ? "Show less" : "Show all clubs"}
-            </button>
-          </div>
-        )}
-      </div>
-    </motion.section>
+    </section>
   );
 };
 
 // ------------------------------------------------------
 // Page
 // ------------------------------------------------------
-const DiscoverClubsPage = () => (
-  <>
-    <CoverFlow />
-    <ClubBento />
-  </>
-);
+// clubs: from the database (see config/directory.js); defaults to data/clubs.js.
+const DiscoverClubsPage = ({ clubs }) => {
+  const allClubs = clubs && clubs.length > 0 ? clubs : defaultClubs;
+  return (
+    <>
+      <ClubSpotlight allClubs={allClubs} />
+      <CouncilColumns allClubs={allClubs} />
+    </>
+  );
+};
 
 export default DiscoverClubsPage;

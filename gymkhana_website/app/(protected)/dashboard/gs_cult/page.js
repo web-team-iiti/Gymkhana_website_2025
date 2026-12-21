@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import RingStat from "@/components/dashboard/RingStat";
 import { auth } from "@/auth"; // Secure Session access
 import { query } from "@/config/db";
 import { FaTrophy, FaCalendarAlt, FaExclamationCircle, FaArrowRight, FaUsers, FaChartBar } from "react-icons/fa";
@@ -43,6 +44,7 @@ async function getStats() {
 
 export default async function GSCultDashboard() {
   const { stats, recentFiles } = await getStats();
+  const ringTotal = Number(stats.clubs_count || 0) + Number(stats.upcoming_events_count || 0) + Number(stats.contentions_count || 0);
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8 pb-20">
@@ -55,14 +57,14 @@ export default async function GSCultDashboard() {
 
       {/* --- STATS CARDS --- */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6">
-        <StatsCard 
+        <StatsCard total={ringTotal} 
             icon={<FaUsers />} 
             color="text-blue-500" 
             title="Cultural Clubs" 
             value={stats.clubs_count} 
             label="managed" 
         />
-        <StatsCard 
+        <StatsCard total={ringTotal} 
             icon={<FaCalendarAlt />} 
             color="text-green-500" 
             title="Active Events" 
@@ -70,7 +72,7 @@ export default async function GSCultDashboard() {
             label="scheduled" 
         />
         <div className="col-span-2 md:col-span-1">
-            <StatsCard 
+            <StatsCard total={ringTotal} 
                 icon={<FaExclamationCircle />} 
                 color="text-red-500" 
                 title="Pending Contentions" 
@@ -91,16 +93,7 @@ export default async function GSCultDashboard() {
 
 // --- REUSABLE COMPONENTS ---
 
-const StatsCard = ({ icon, color, title, value, label }) => (
-  <div className="bg-gray-900 border border-gray-800 p-4 md:p-6 rounded-2xl relative overflow-hidden group hover:border-gray-700 transition-all h-full">
-    <div className={`absolute top-0 right-0 p-3 md:p-4 opacity-10 group-hover:opacity-20 transition-opacity text-5xl md:text-8xl ${color}`}>{icon}</div>
-    <h3 className="text-gray-400 font-medium text-[10px] md:text-sm uppercase tracking-wider">{title}</h3>
-    <div className="mt-2 md:mt-4 flex items-baseline gap-1.5 md:gap-2">
-      <span className="text-2xl md:text-4xl font-bold text-white">{value}</span>
-      <span className={`text-[10px] md:text-sm ${color}`}>{label}</span>
-    </div>
-  </div>
-);
+const StatsCard = (props) => <RingStat {...props} />;
 
 const RecentList = ({ files, role }) => (
   <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 md:p-6">
