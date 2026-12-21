@@ -3,6 +3,17 @@ import React, { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { FaCalendarAlt, FaArrowLeft, FaSave, FaSpinner } from "react-icons/fa";
+import EventDetailsFields from "@/components/events/EventDetailsFields";
+
+// Date from the API -> "YYYY-MM-DD" in local time (toISOString would shift it a day in IST).
+const toDateInput = (value) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const toTimeInput = (value) => (value ? String(value).slice(0, 5) : "");
 
 export default function EditEventPage() {
     const router = useRouter();
@@ -16,6 +27,12 @@ export default function EditEventPage() {
         subtitle: "",
         date: "",
         description: "",
+        venue: "",
+        start_time: "",
+        end_time: "",
+        registration_url: "",
+        registration_deadline: "",
+        results: "",
     });
 
     // 1. Fetch Existing Data
@@ -26,15 +43,17 @@ export default function EditEventPage() {
                 if (!res.ok) throw new Error("Failed");
                 const data = await res.json();
 
-                // Format date for HTML input (YYYY-MM-DD)
-                const dateObj = new Date(data.event_date);
-                const dateStr = dateObj.toISOString().split('T')[0];
-
                 setFormData({
-                    title: data.title,
-                    subtitle: data.subtitle,
-                    date: dateStr,
-                    description: data.description
+                    title: data.title ?? "",
+                    subtitle: data.subtitle ?? "",
+                    date: toDateInput(data.event_date),
+                    description: data.description ?? "",
+                    venue: data.venue ?? "",
+                    start_time: toTimeInput(data.start_time),
+                    end_time: toTimeInput(data.end_time),
+                    registration_url: data.registration_url ?? "",
+                    registration_deadline: toDateInput(data.registration_deadline),
+                    results: data.results ?? "",
                 });
             } catch (err) {
                 alert("Error loading event");
@@ -64,7 +83,8 @@ export default function EditEventPage() {
                 router.push(`/dashboard/general_secretary/events/${id}`);
                 router.refresh();
             } else {
-                alert("Failed to update");
+                const body = await res.json().catch(() => ({}));
+                alert(body.message || "Failed to update");
             }
         } catch (error) {
             console.error(error);
@@ -135,6 +155,8 @@ export default function EditEventPage() {
                         onChange={handleChange}
                     />
                 </div>
+
+                <EventDetailsFields values={formData} onChange={handleChange} />
 
                 {/* Submit */}
                 <button

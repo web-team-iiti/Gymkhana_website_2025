@@ -1,10 +1,12 @@
 "use client";
 import React from "react";
 import Link from "next/link";
-import { FaArrowRight, FaCalendarAlt, FaImage, FaRegFolderOpen, FaCircle, FaCheckCircle, FaClock } from "react-icons/fa";
-import SpotlightCard from "@/components/Spotlight";
+import { motion } from "motion/react";
+import { useReducedMotion } from "@/animations/useReducedMotion";
+import { FaImage, FaRegFolderOpen } from "react-icons/fa";
+import Placeholder from "@/components/ui/Placeholder";
 
-// Helper to get status
+// Status from the event date (same rules as before)
 const getEventStatus = (dateString) => {
   const eventDate = new Date(dateString);
   const today = new Date();
@@ -12,85 +14,80 @@ const getEventStatus = (dateString) => {
   eventDate.setHours(0, 0, 0, 0);
 
   if (eventDate.getTime() === today.getTime()) {
-    return { label: "Live Now", color: "bg-red-600 text-white animate-pulse", icon: <FaCircle size={8} /> };
+    return { label: "Live now", key: "live", tag: "bg-cult text-white border-cult animate-pulse" };
   } else if (eventDate > today) {
-    return { label: "Upcoming", color: "bg-blue-600 text-white", icon: <FaClock size={10} /> };
-  } else {
-    return { label: "Completed", color: "bg-gray-800 text-gray-400", icon: <FaCheckCircle size={10} /> };
+    return { label: "Upcoming", key: "upcoming", tag: "" };
   }
+  return { label: "Past", key: "past", tag: "" };
 };
 
-const EventCard = ({ event }) => {
-  const displayImage = event.image_urls && event.image_urls.length > 0 
-    ? event.image_urls[0] 
-    : "https://placehold.co/600x400/1a202c/9ca3af?text=No+Image";
+// Council accent for the card's top border, guessed from the subtitle text.
+const accentFor = (text = "") => {
+  const t = text.toLowerCase();
+  if (t.includes("cult")) return "#b33a3a";
+  if (t.includes("sport")) return "#1e6fb8";
+  if (t.includes("tech") || t.includes("science")) return "#1f7a4d";
+  if (t.includes("acad")) return "#a66a00";
+  if (t.includes("alumni") || t.includes("outreach")) return "#6b3fa0";
+  return "#164da0";
+};
 
-  const formattedDate = new Date(event.event_date).toLocaleDateString("en-US", {
-    month: "short", day: "numeric", year: "numeric",
+const EventCard = ({ event, index }) => {
+  const reduce = useReducedMotion();
+  const displayImage = event.image_urls?.[0];
+  const formattedDate = new Date(event.event_date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   });
 
   const status = getEventStatus(event.event_date);
-  const isPast = status.label === "Completed";
+  const isPast = status.key === "past";
 
   return (
-    <SpotlightCard
-      className="custom-spotlight-card h-full rounded-2xl p-0 border-none bg-transparent"
-      spotlightColor="rgba(0, 229, 255, 0.2)"
+    <motion.article
+      initial={reduce ? false : { opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.4, delay: (index % 4) * 0.06 }}
+      className="group card flex h-full flex-col overflow-hidden border-t-[3px] transition-shadow hover:shadow-[0_16px_36px_-20px_rgba(7,35,75,0.45)]"
+      style={{ borderTopColor: accentFor(event.subtitle) }}
     >
-      <div className={`bg-gray-900/40 backdrop-blur-md border rounded-2xl overflow-hidden h-full flex flex-col transition-all duration-500 hover:scale-[1.02] hover:shadow-2xl group ${isPast ? 'border-gray-800' : 'border-gray-800 hover:border-blue-500/30 hover:shadow-blue-500/10'}`}>
-        
-        {/* Image Section */}
-        <div className="h-48 w-full overflow-hidden relative">
+      <div className="relative aspect-[16/9] w-full overflow-hidden">
+        {displayImage ? (
           <img
-            className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 ${isPast ? 'grayscale group-hover:grayscale-0' : ''}`}
+            className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${isPast ? "grayscale-[60%] group-hover:grayscale-0" : ""}`}
             src={displayImage}
             alt={event.title}
+            loading="lazy"
           />
-          
-          {/* STATUS BADGE (Top Right) */}
-          <div className={`absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg backdrop-blur-md border border-white/10 ${status.color}`}>
-            {status.icon} {status.label}
+        ) : (
+          <Placeholder label="Event poster" className={`h-full w-full ${isPast ? "opacity-60" : ""}`} />
+        )}
+        {event.image_urls?.length > 1 && (
+          <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-[3px] bg-navy/80 px-2 py-1 text-xs text-white">
+            <FaImage aria-hidden="true" /> {event.image_urls.length}
           </div>
+        )}
+      </div>
 
-          {/* Image Count (Bottom Right) */}
-          {event.image_urls?.length > 1 && (
-             <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-md text-white text-xs px-2 py-1 rounded-md flex items-center gap-1">
-                <FaImage /> {event.image_urls.length}
-             </div>
-          )}
+      <div className="flex flex-grow flex-col p-5">
+        <div className="flex items-center gap-2.5">
+          <span className={`tag ${status.tag}`}>{status.label}</span>
+          <span className="text-xs font-semibold text-ink">{formattedDate}</span>
         </div>
-
-        {/* Text Section */}
-        <div className="p-6 flex flex-col flex-grow">
-          <h3 className={`text-xl font-bold leading-tight mb-1 transition-colors ${isPast ? 'text-gray-400 group-hover:text-white' : 'text-white group-hover:text-blue-400'}`}>
-            {event.title}
-          </h3>
-          
-          <p className="text-sm font-bold text-yellow-500 uppercase tracking-wider mb-4">
-            {event.subtitle || "General Event"}
-          </p>
-
-          <div className="flex items-center text-sm text-gray-400 mb-4 bg-gray-800/50 p-2 rounded-lg w-fit">
-            <FaCalendarAlt className={`mr-2 ${isPast ? 'text-gray-500' : 'text-blue-400'}`} />
-            <span>{formattedDate}</span>
-          </div>
-
-          <p className="text-sm text-gray-300 line-clamp-3 mb-6 leading-relaxed">
-            {event.description}
-          </p>
-
-          <div className="mt-auto">
-            <Link
-              href={`/events/${event.id}`}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all w-full justify-center ${isPast ? 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white' : 'text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-900/20 group-hover:shadow-blue-600/40'}`}
-            >
-              {isPast ? "View Gallery" : "Event Details"} 
-              <FaArrowRight />
-            </Link>
-          </div>
+        <h3 className={`mt-3 text-xl font-bold leading-tight ${isPast ? "text-muted" : "text-ink"}`}>
+          {event.title}
+        </h3>
+        <p className="eyebrow mt-2 !text-[11px] text-muted">{event.subtitle || "General event"}</p>
+        <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted">{event.description}</p>
+        <div className="mt-auto pt-3">
+          <Link href={`/events/${event.id}`} className="text-link">
+            {isPast ? "View gallery" : "Event details"} <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </div>
-    </SpotlightCard>
+    </motion.article>
   );
 };
 
@@ -98,18 +95,18 @@ const EventCard = ({ event }) => {
 const PublicEventsList = ({ events }) => {
   if (!events || events.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-gray-500 border border-gray-800 border-dashed rounded-3xl bg-gray-900/20">
-        <FaRegFolderOpen size={48} className="mb-4 opacity-50"/>
-        <p className="text-xl font-bold text-gray-400">No events found.</p>
-        <p className="text-sm">Try adjusting your search or filter.</p>
+      <div className="card flex flex-col items-center justify-center py-20 text-center text-muted">
+        <FaRegFolderOpen size={40} className="mb-4 text-brand" aria-hidden="true" />
+        <p className="text-xl font-bold text-ink">No events found.</p>
+        <p className="mt-1 text-sm">Try adjusting your search or filter.</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-      {events.map((event) => (
-        <EventCard key={event.id} event={event} />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {events.map((event, i) => (
+        <EventCard key={event.id} event={event} index={i} />
       ))}
     </div>
   );

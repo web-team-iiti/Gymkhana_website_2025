@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FaCloudUploadAlt, FaCalendarAlt, FaArrowLeft, FaTimes, FaPaperPlane } from "react-icons/fa";
+import EventDetailsFields from "@/components/events/EventDetailsFields";
+import { OPTIONAL_EVENT_FIELDS } from "@/components/events/eventFields";
 
 export default function CreateEventPage() {
   const router = useRouter();
@@ -13,6 +15,12 @@ export default function CreateEventPage() {
     subtitle: "",
     date: "",
     description: "",
+    venue: "",
+    start_time: "",
+    end_time: "",
+    registration_url: "",
+    registration_deadline: "",
+    results: "",
   });
   
   const [images, setImages] = useState([]);
@@ -56,6 +64,7 @@ export default function CreateEventPage() {
         data.append("subtitle", formData.subtitle);
         data.append("date", formData.date);
         data.append("description", formData.description);
+        OPTIONAL_EVENT_FIELDS.forEach((key) => data.append(key, formData[key]));
         images.forEach((img) => data.append("images", img));
 
         const res = await fetch("/api/events/create", {
@@ -67,7 +76,8 @@ export default function CreateEventPage() {
             router.push("/dashboard/general_secretary/events");
             router.refresh();
         } else {
-            alert("Failed to create event");
+            const body = await res.json().catch(() => ({}));
+            alert(body.message || "Failed to create event");
         }
     } catch (error) {
         console.error(error);
@@ -143,6 +153,8 @@ export default function CreateEventPage() {
                 onChange={handleChange}
             />
         </div>
+
+        <EventDetailsFields values={formData} onChange={handleChange} />
 
         {/* Image Upload (Max 3) */}
         <div>

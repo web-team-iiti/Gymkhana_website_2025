@@ -4,7 +4,9 @@ import { useState, useRef, useEffect } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { FaFilter, FaCheck } from "react-icons/fa";
 
-export default function EventFilter() {
+// variant="light" is the redesign style (public events page); default stays dark for the dashboard.
+export default function EventFilter({ variant = "dark" }) {
+    const light = variant === "light";
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const { replace } = useRouter();
@@ -15,12 +17,19 @@ export default function EventFilter() {
 
     const currentFilter = searchParams.get("filter") || "all";
 
-    const filters = [
-        { id: "all", label: "All Events" },
-        { id: "upcoming", label: "Upcoming" },
-        { id: "live", label: "Live Now" },
-        { id: "completed", label: "Completed" },
-    ];
+    const filters = light
+        ? [
+            { id: "all", label: "All" },
+            { id: "upcoming", label: "Upcoming" },
+            { id: "live", label: "Live now" },
+            { id: "completed", label: "Past" },
+        ]
+        : [
+            { id: "all", label: "All Events" },
+            { id: "upcoming", label: "Upcoming" },
+            { id: "live", label: "Live Now" },
+            { id: "completed", label: "Completed" },
+        ];
 
     const handleFilter = (filterId) => {
         const params = new URLSearchParams(searchParams);
@@ -47,12 +56,15 @@ export default function EventFilter() {
     return (
         <>
             {/* --- 1. DESKTOP VIEW (Horizontal List) --- */}
-            <div className="hidden md:flex items-center gap-3">
+            <div className={`hidden md:flex items-center ${light ? "gap-2" : "gap-3"}`}>
                 {filters.map((filter) => (
                     <button
                         key={filter.id}
                         onClick={() => handleFilter(filter.id)}
-                        className={`
+                        aria-pressed={currentFilter === filter.id}
+                        className={light
+                            ? `h-11 px-4 rounded-[3px] text-[15px] font-semibold border transition-colors ${currentFilter === filter.id ? "bg-navy text-white border-navy" : "bg-white text-ink border-line hover:border-brand hover:text-brand"}`
+                            : `
               px-5 py-3 rounded-xl text-sm font-bold transition-all border
               ${currentFilter === filter.id
                                 ? "bg-yellow-500 text-gray-900 border-yellow-500 shadow-lg shadow-yellow-500/20"
@@ -70,7 +82,11 @@ export default function EventFilter() {
                 {/* Toggle Button */}
                 <button
                     onClick={() => setIsOpen(!isOpen)}
-                    className={`
+                    aria-label="Filter events"
+                    aria-expanded={isOpen}
+                    className={light
+                        ? `flex items-center justify-center w-11 h-11 rounded-[3px] border transition-colors ${currentFilter !== "all" || isOpen ? "bg-navy text-white border-navy" : "bg-white text-ink border-line"}`
+                        : `
             flex items-center justify-center w-[50px] h-[50px] rounded-xl border transition-all
             ${currentFilter !== 'all' || isOpen
                             ? "bg-yellow-500 text-gray-900 border-yellow-500 shadow-lg shadow-yellow-500/20"
@@ -83,7 +99,7 @@ export default function EventFilter() {
 
                 {/* The Dropdown Box */}
                 {isOpen && (
-                    <div className="absolute right-0 top-full mt-2 w-48 bg-gray-900 border border-gray-800 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                    <div className={`absolute right-0 top-full mt-2 w-48 z-50 overflow-hidden ${light ? "bg-white border border-line rounded-[4px] shadow-xl" : "bg-gray-900 border border-gray-800 rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-100"}`}>
                         <div className="flex flex-col p-1.5">
                             {filters.map((filter) => {
                                 const isActive = currentFilter === filter.id;
@@ -93,7 +109,9 @@ export default function EventFilter() {
                                         onClick={() => handleFilter(filter.id)}
                                         className={`
                       flex items-center justify-between w-full px-4 py-3 text-sm font-medium rounded-lg transition-colors
-                      ${isActive
+                      ${light
+                                                ? (isActive ? "bg-pale text-brand" : "text-ink hover:bg-pale")
+                                                : isActive
                                                 ? "bg-yellow-500/10 text-yellow-500"
                                                 : "text-gray-300 hover:bg-gray-800 hover:text-white"
                                             }

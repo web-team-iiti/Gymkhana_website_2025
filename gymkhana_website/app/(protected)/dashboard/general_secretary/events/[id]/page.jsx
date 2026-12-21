@@ -4,6 +4,7 @@ import { query } from "@/config/db";
 import { redirect } from "next/navigation";
 import { supabase } from "@/config/supabase";
 import { FaArrowLeft, FaCalendarAlt, FaTrash, FaImages, FaEdit } from "react-icons/fa";
+import { formatTime } from "@/components/events/eventFields";
 
 async function getEvent(id) {
     const sql = `SELECT * FROM events WHERE id = $1`;
@@ -121,6 +122,25 @@ export default async function EventDetailsPage({ params }) {
                         <p className="text-gray-300 text-sm md:text-base leading-relaxed whitespace-pre-wrap">
                             {event.description}
                         </p>
+                    </div>
+
+                    {/* Optional details */}
+                    <div className="bg-gray-900 border border-gray-800 p-5 md:p-6 rounded-2xl shadow-xl">
+                        <h3 className="text-gray-400 text-[10px] md:text-xs font-bold uppercase tracking-widest mb-4">More Details</h3>
+                        <dl className="space-y-3 text-sm">
+                            {[
+                                ["Venue", event.venue],
+                                ["Time", [formatTime(event.start_time), formatTime(event.end_time)].filter(Boolean).join(" – ")],
+                                ["Registration", event.registration_url],
+                                ["Registration closes", event.registration_deadline && new Date(event.registration_deadline).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })],
+                                ["Results", event.results],
+                            ].map(([label, value]) => (
+                                <div key={label}>
+                                    <dt className="text-gray-500 text-xs font-bold">{label}</dt>
+                                    <dd className={`whitespace-pre-wrap break-words ${value ? "text-gray-200" : "text-gray-600 italic"}`}>{value || "Not set"}</dd>
+                                </div>
+                            ))}
+                        </dl>
                     </div>
                 </div>
 
