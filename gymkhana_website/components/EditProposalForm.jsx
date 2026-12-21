@@ -3,11 +3,14 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaCloudUploadAlt, FaSave, FaArrowLeft, FaFilePdf, FaLayerGroup } from "react-icons/fa";
+import ProposalBudget, { checkBudget, rowsFromItems, serializeBudget } from "@/components/dashboard/ProposalBudget";
 
 export default function EditProposalForm({ proposal }) {
     const router = useRouter();
     const [submitting, setSubmitting] = useState(false);
     const [file, setFile] = useState(null); 
+    // null = no budget, otherwise the editable line items
+    const [budget, setBudget] = useState(() => rowsFromItems(proposal.budget_items));
 
     const [formData, setFormData] = useState({
         title: proposal.title || "",
@@ -23,6 +26,11 @@ export default function EditProposalForm({ proposal }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const budgetError = checkBudget(budget);
+        if (budgetError) {
+            alert(budgetError);
+            return;
+        }
         setSubmitting(true);
 
         try {
@@ -31,6 +39,7 @@ export default function EditProposalForm({ proposal }) {
             data.append("title", formData.title);
             data.append("description", formData.description);
             data.append("priority", formData.priority); 
+            data.append("budget", serializeBudget(budget));
             
             if (file) data.append("file", file);
 
@@ -43,7 +52,8 @@ export default function EditProposalForm({ proposal }) {
                 router.push("/dashboard/general_secretary/my-proposals");
                 router.refresh();
             } else {
-                alert("Failed to update proposal.");
+                const err = await res.json().catch(() => ({}));
+                alert(err.message || "Failed to update proposal.");
             }
         } catch (error) {
             console.error(error);
@@ -114,6 +124,9 @@ export default function EditProposalForm({ proposal }) {
                                 required
                             ></textarea>
                         </div>
+
+                        {/* Budget: optional, with line items when needed */}
+                        <ProposalBudget value={budget} onChange={setBudget} />
 
                         {/* File Upload */}
                         <div className="space-y-2">

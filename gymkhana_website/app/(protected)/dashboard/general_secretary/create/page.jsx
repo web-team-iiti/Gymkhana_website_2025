@@ -4,12 +4,15 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { FaPaperPlane, FaFileUpload, FaExclamationCircle, FaArrowLeft } from "react-icons/fa";
 import Link from "next/link";
+import ProposalBudget, { checkBudget, serializeBudget } from "@/components/dashboard/ProposalBudget";
 
 export default function CreateProposalPage() {
     const router = useRouter();
     const { data: session } = useSession();
     const [loading, setLoading] = useState(false);
     const [file, setFile] = useState(null);
+    // null = no budget, otherwise the editable line items
+    const [budget, setBudget] = useState(null);
 
     const [formData, setFormData] = useState({
         title: "",
@@ -41,12 +44,20 @@ export default function CreateProposalPage() {
             return;
         }
 
+        const budgetError = checkBudget(budget);
+        if (budgetError) {
+            alert(budgetError);
+            setLoading(false);
+            return;
+        }
+
         try {
             const data = new FormData();
             data.append("file", file);
             data.append("title", formData.title);
             data.append("description", formData.description);
             data.append("priority", formData.priority);
+            data.append("budget", serializeBudget(budget));
 
             const res = await fetch("/api/proposals/create", {
                 method: "POST",
@@ -138,6 +149,11 @@ export default function CreateProposalPage() {
                         placeholder="Describe the purpose and expected outcome..."
                         onChange={handleChange}
                     />
+                </div>
+
+                {/* Budget: optional, with line items when needed */}
+                <div className="mb-6">
+                    <ProposalBudget value={budget} onChange={setBudget} />
                 </div>
 
                 {/* File Upload */}

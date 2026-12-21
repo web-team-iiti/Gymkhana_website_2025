@@ -1,4 +1,5 @@
 import React from "react";
+import StageDial from "@/components/dashboard/StageDial";
 import Link from "next/link";
 import { query } from "@/config/db";
 import { 
@@ -157,6 +158,12 @@ export default async function GSTrackingPage({ params }) {
 
         {/* --- RIGHT COLUMN: STATUS & TIMELINE (lg:col-span-4) --- */}
         <div className="lg:col-span-4 space-y-6">
+          <StageDial
+            stage={proposal.current_stage}
+            createdAt={new Date(proposal.created_at).toISOString()}
+            logs={logs.map((l) => ({ timestamp: new Date(l.timestamp).toISOString(), actor_role: l.actor_role, action: l.action }))}
+            budget={proposal.budget_items ? { items: proposal.budget_items, total: proposal.budget_total == null ? null : Number(proposal.budget_total) } : null}
+          />
 
             {/* DESKTOP: STATUS ON SIDEBAR (Hidden on Mobile) */}
             {isFinalized && (

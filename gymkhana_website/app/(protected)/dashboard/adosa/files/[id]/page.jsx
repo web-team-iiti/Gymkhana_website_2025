@@ -1,5 +1,6 @@
 import React from "react";
-import Link from "next/link"; // Added Link
+import Link from "next/link";
+import StageDial from "@/components/dashboard/StageDial"; // Added Link
 import { query } from "@/config/db";
 import { 
     FaUser, FaCalendarAlt, FaHistory, FaFileAlt, 
@@ -22,7 +23,7 @@ async function getProposalDetails(id) {
 // Fetch History Logs
 async function getProposalLogs(id) {
     const sql = `
-    SELECT l.*, u.name as actor_name 
+    SELECT l.*, u.name as actor_name, u.role as actor_role 
     FROM proposal_logs l
     LEFT JOIN users u ON l.action_by = u.id
     WHERE l.proposal_id = $1
@@ -132,6 +133,12 @@ export default async function AdosaReviewPage({ params }) {
 
                 {/* RIGHT COLUMN: Actions & History */}
                 <div className="lg:col-span-4 space-y-6">
+          <StageDial
+            stage={proposal.current_stage}
+            createdAt={new Date(proposal.created_at).toISOString()}
+            logs={logs.map((l) => ({ timestamp: new Date(l.timestamp).toISOString(), actor_role: l.actor_role, action: l.action }))}
+            budget={proposal.budget_items ? { items: proposal.budget_items, total: proposal.budget_total == null ? null : Number(proposal.budget_total) } : null}
+          />
                     {/* The Action Buttons (Approve/Reject) */}
                     <ActionButtons proposalId={proposal.id} />
 
