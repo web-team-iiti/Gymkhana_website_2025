@@ -35,6 +35,11 @@ import {
 } from "react-icons/fa";
 import { MdVerified, MdOutlineArticle, MdAccessTime, MdOutlineAccountBalance, MdCheckCircle } from "react-icons/md";
 import { IoMailOutline, IoLogoLinkedin } from "react-icons/io5";
+import ConstitutionBook from "@/components/constitution/ConstitutionBook";
+import GazetteTimeline from "@/components/constitution/GazetteTimeline";
+import GovernancePortico from "@/components/constitution/GovernancePortico";
+import CouncilGrid from "@/components/constitution/CouncilGrid";
+import CommitteeRegister from "@/components/constitution/CommitteeRegister";
 
 // ==========================================
 // 1. DATA: Verified Executive Office Bearers
@@ -94,7 +99,7 @@ const verifiedOfficeBearers = [
     name: "Isha Sharma",
     title: "General Secretary",
     council: "Academic Affairs (PG)",
-    img: "/secretaries/GS Acad Pg.jpeg",
+    img: "/secretaries/GS Acad Pg.JPEG",
     email: "gs.acad.pg@iiti.ac.in",
     tenure: "2025 - 2026",
     status: "Verified in Office",
@@ -658,40 +663,6 @@ export default function ConstitutionPage() {
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* 1. SLIM SUB-NAV BAR                                            */}
-      {/* ============================================================== */}
-      <div className="sticky top-[72px] z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-blue-700 shrink-0 mr-1">Jump to:</span>
-          {[
-            { label: "Overview", id: "hero-overview" },
-            { label: "Constitution Chapters", id: "constitution-chapters" },
-            { label: "Senate MoMs", id: "senate-mom-archive" },
-            { label: "Governance", id: "governance-hierarchy" },
-            { label: "Office Bearers", id: "office-bearers" },
-            { label: "Committees", id: "standing-committees" },
-            { label: "Verify Doc", id: "verification-portal" },
-          ].map((item) => (
-            <button
-              key={item.id}
-              onClick={() => scrollToSection(item.id)}
-              className="shrink-0 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 text-slate-700 text-xs font-semibold transition-all duration-150 hover:border-blue-300"
-            >
-              {item.label}
-            </button>
-          ))}
-          <div className="ml-auto shrink-0">
-            <button
-              onClick={() => scrollToSection("verification-portal")}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm"
-            >
-              <MdVerified className="text-sm" /> Verify Doc
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* ── Gazette Notice Bar ── */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-2">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-blue-50/70 border border-blue-200 rounded-full px-5 py-2.5 shadow-sm text-slate-800">
@@ -838,7 +809,7 @@ export default function ConstitutionPage() {
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Charter Articles</span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Constitution Chapters</h2>
-            <p className="text-slate-600 text-xs sm:text-sm mt-0.5">Click any chapter to view its codified articles, mandates, and enforceable clauses.</p>
+            <p className="text-slate-600 text-xs sm:text-sm mt-0.5">Pick a chapter from the contents, then turn the pages to read each article and its clauses.</p>
           </div>
           <div className="shrink-0">
             <span className="text-xs font-mono font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
@@ -847,38 +818,8 @@ export default function ConstitutionPage() {
           </div>
         </div>
 
-        {/* Compact Chapter Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {constitutionChapters.map((ch, idx) => (
-            <div
-              key={ch.id}
-              onClick={() => setSelectedChapterModal(ch)}
-              className="group bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-400 hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold font-mono text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                    {ch.chapterNum}
-                  </span>
-                  <span className="text-xs text-slate-400 group-hover:text-blue-600 transition-colors">
-                    {ch.articles.length} {ch.articles.length === 1 ? "Article" : "Articles"}
-                  </span>
-                </div>
-                <h3 className="font-bold text-base text-slate-900 group-hover:text-blue-700 transition-colors leading-snug">
-                  {ch.title}
-                </h3>
-                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                  {ch.summary}
-                </p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-600 group-hover:text-blue-800">
-                <span>View Articles</span>
-                <FaArrowRight className="text-[10px] group-hover:translate-x-1 transition-transform" />
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Contents sidebar + book reader (Figma picks 23 A and 24 E) */}
+        <ConstitutionBook chapters={constitutionChapters} />
       </section>
 
       {/* ============================================================== */}
@@ -943,58 +884,23 @@ export default function ConstitutionPage() {
           </div>
         </div>
 
-        {/* Clean, Scannable Document List */}
-        <div className="space-y-3">
-          {filteredDocuments.length === 0 ? (
-            <div className="bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300 text-slate-500">
-              <p className="text-sm font-semibold">No records match your filters.</p>
-              <button onClick={() => { setSearchQuery(""); setSelectedCategory("All Documents"); setSelectedYear("All Years"); }}
-                className="mt-3 px-4 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold">
-                Reset Filters
-              </button>
-            </div>
-          ) : (
-            filteredDocuments.map((doc) => (
-              <div
-                key={doc.id}
-                className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1.5 flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                      {doc.refNumber}
-                    </span>
-                    <span className="text-xs text-slate-500 flex items-center gap-1">
-                      <FaCalendarAlt className="text-[10px] text-slate-400" /> {doc.date}
-                    </span>
-                    <span className="text-xs text-slate-400">• {doc.academicYear}</span>
-                  </div>
-                  <h3 className="font-bold text-base text-slate-900 hover:text-blue-700 transition-colors cursor-pointer truncate" onClick={() => setSelectedDocModal(doc)}>
-                    {doc.title}
-                  </h3>
-                  <p className="text-xs text-slate-600 line-clamp-1">
-                    <span className="font-semibold text-blue-800">Resolution:</span> {doc.resolutions[0]}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => setSelectedDocModal(doc)}
-                    className="px-4 py-1.5 rounded-full bg-[#0d2234] hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5"
-                  >
-                    <FaFileAlt className="text-[11px]" /> View MoM
-                  </button>
-                  <button
-                    onClick={() => handleCopyText(`${doc.title} (${doc.refNumber})`, doc.refNumber)}
-                    className="px-3 py-1.5 rounded-full border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium transition"
-                  >
-                    Citation
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        {/* Year timeline (Figma pick: Legislative Gazette option B) */}
+        {filteredDocuments.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300 text-slate-500">
+            <p className="text-sm font-semibold">No records match your filters.</p>
+            <button onClick={() => { setSearchQuery(""); setSelectedCategory("All Documents"); setSelectedYear("All Years"); }}
+              className="mt-3 px-4 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold">
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <GazetteTimeline
+            key={`${selectedCategory}|${selectedYear}|${searchQuery}`}
+            documents={filteredDocuments}
+            onOpen={setSelectedDocModal}
+            onCite={(doc) => handleCopyText(`${doc.title} (${doc.refNumber})`, doc.refNumber)}
+          />
+        )}
       </section>
 
       {/* ============================================================== */}
@@ -1007,62 +913,8 @@ export default function ConstitutionPage() {
           <p className="text-slate-600 text-xs sm:text-sm mt-0.5">The constitutional division of institutional advisory, legislative deliberation, and executive stewardship.</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            {
-              tier: "Tier 1 • Patronage",
-              title: "Directorate & Deans",
-              desc: "Statutory oversight ensuring adherence to Institute Acts and educational charters.",
-              lead: "Director & Dean of Student Affairs",
-              authority: "Statutory Oversight"
-            },
-            {
-              tier: "Tier 2 • Legislative",
-              title: "The Student Senate",
-              desc: "Apex legislative, policy-making, and budgetary body directly representing all students.",
-              lead: "Speaker & Elected Senators",
-              authority: "Supreme Legislative Body"
-            },
-            {
-              tier: "Tier 3 • Executive",
-              title: "The Executive Council",
-              desc: "Operational stewardship executing policies, campus festivals, clubs, and council initiatives.",
-              lead: "President & 8 General Secretaries",
-              authority: "Accountable to Senate"
-            },
-            {
-              tier: "Tier 4 • Regulatory",
-              title: "Regulatory Cells",
-              desc: "Independent bodies guaranteeing electoral integrity, rules review, and grievance redressal.",
-              lead: "Central Election Commission & CRRC",
-              authority: "Autonomous Oversight"
-            },
-          ].map((t, i) => (
-            <div
-              key={i}
-              className={`rounded-2xl p-5 border flex flex-col justify-between transition-all hover:shadow-md ${
-                i === 1
-                  ? "bg-[#0d2234] border-blue-400 text-white"
-                  : "bg-white border-slate-200 text-slate-900"
-              }`}
-            >
-              <div className="space-y-2">
-                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block ${
-                  i === 1 ? "bg-blue-600 text-white" : "bg-blue-50 text-blue-700 border border-blue-200"
-                }`}>
-                  {t.tier}
-                </span>
-                <h3 className={`font-bold text-lg ${i === 1 ? "text-white" : "text-slate-900"}`}>{t.title}</h3>
-                <p className={`text-xs leading-relaxed ${i === 1 ? "text-slate-300" : "text-slate-600"}`}>{t.desc}</p>
-              </div>
-
-              <div className={`mt-4 pt-3 border-t text-xs ${i === 1 ? "border-slate-800 text-sky-300" : "border-slate-100 text-slate-700"}`}>
-                <span className="font-semibold block text-[11px] opacity-80">Primary Leadership:</span>
-                <span>{t.lead}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Classical portico (Figma pick: Democratic Framework option C) */}
+        <GovernancePortico />
       </section>
 
       {/* ============================================================== */}
@@ -1080,39 +932,8 @@ export default function ConstitutionPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {verifiedOfficeBearers.map((bearer, idx) => (
-            <div
-              key={idx}
-              className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-blue-400 hover:shadow-lg transition-all flex items-center gap-4 group"
-            >
-              <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-full overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                <img
-                  src={bearer.img}
-                  alt={bearer.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  onError={(e) => { e.currentTarget.style.display = "none"; e.currentTarget.parentElement.classList.add("flex","items-center","justify-center","bg-blue-50"); }}
-                />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block truncate">
-                  {bearer.title}
-                </span>
-                <h3 className="font-bold text-base text-slate-900 truncate">{bearer.name}</h3>
-                <p className="text-xs text-slate-500 truncate">{bearer.council}</p>
-
-                <a
-                  href={`mailto:${bearer.email}`}
-                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-blue-600 transition"
-                >
-                  <IoMailOutline className="text-xs text-blue-600" />
-                  <span className="truncate max-w-[160px]">{bearer.email}</span>
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* President + council grid (Figma pick: Executive Council option B) */}
+        <CouncilGrid bearers={verifiedOfficeBearers} />
       </section>
 
       {/* ============================================================== */}
@@ -1125,29 +946,8 @@ export default function ConstitutionPage() {
           <p className="text-slate-600 text-xs sm:text-sm mt-0.5">Permanent committees ensuring checks, balances, and operational compliance.</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {standingCommittees.map((comm, idx) => (
-            <div key={idx} className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-200">
-                    {idx + 1}
-                  </span>
-                  <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    Active
-                  </span>
-                </div>
-                <h3 className="font-bold text-base text-slate-900">{comm.name}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">{comm.mandate}</p>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Lead / Chair:</span>
-                <span className="font-semibold text-slate-800">{comm.lead}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Accordion register (Figma pick: Statutory Oversight option B) */}
+        <CommitteeRegister committees={standingCommittees} />
       </section>
 
       {/* ============================================================== */}
