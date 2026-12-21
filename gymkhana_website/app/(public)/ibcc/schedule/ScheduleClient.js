@@ -1,194 +1,170 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { FaCalendarAlt, FaMapMarkerAlt, FaCircle, FaSearch, FaFilter, FaCheck } from "react-icons/fa";
+import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useReducedMotion } from "@/animations/useReducedMotion";
+import { FaMapMarkerAlt, FaSearch, FaCalendarAlt } from "react-icons/fa";
+
+// Figma "IBCC schedule" option A: day tabs over a vertical timeline. The live
+// event gets a pulsing marker, and the list cross-fades between days.
+
+const TZ = "Asia/Kolkata";
+const STATUSES = ["All", "Live Now", "Upcoming", "Completed"];
+const EASE = [0.22, 1, 0.36, 1];
+
+const dayKey = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
+const dayLabel = (iso) => new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });
+const time = (iso) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 
 export default function ScheduleClient({ events }) {
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [now, setNow] = useState(() => new Date());
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const dropdownRef = useRef(null);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 60000);
-    return () => clearInterval(timer);
+    const t = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(t);
   }, []);
 
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsFilterOpen(false);
-      }
+  const status = (e) => {
+    const s = new Date(e.start_time);
+    const en = new Date(e.end_time);
+    if (now < s) return "Upcoming";
+    if (now <= en) return "Live Now";
+    return "Completed";
+  };
+
+  const days = useMemo(() => {
+    const map = new Map();
+    for (const e of events) {
+      const k = dayKey(e.start_time);
+      if (!map.has(k)) map.set(k, { key: k, label: dayLabel(e.start_time), events: [] });
+      map.get(k).events.push(e);
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    return [...map.values()];
+  }, [events]);
 
-  const getEventStatus = (start, end) => {
-    const startDate = new Date(start);
-    const endDate = new Date(end);
+  const today = dayKey(new Date().toISOString());
+  const [day, setDay] = useState(() => (days.find((d) => d.key >= today) || days[0])?.key);
 
-    if (currentTime < startDate) return { label: "Upcoming", color: "text-blue-400 bg-blue-500/10 border-blue-500/20" };
-    if (currentTime >= startDate && currentTime <= endDate) return { label: "Live Now", color: "text-red-500 bg-red-500/10 border-red-500/20 animate-pulse font-bold", isLive: true };
-    return { label: "Completed", color: "text-gray-500 bg-gray-800/50 border-gray-700/50" };
-  };
-
-  const formatTime = (dateStr) => {
-    return new Date(dateStr).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-  };
-
-  const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString("en-IN", { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Kolkata' });
-  };
-
-  const filteredEvents = events.filter((event) => {
-    const status = getEventStatus(event.start_time, event.end_time);
-    const matchesSearch = event.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          (event.venue && event.venue.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesStatus = statusFilter === "All" || status.label === statusFilter;
-    return matchesSearch && matchesStatus;
+  const q = searchQuery.trim().toLowerCase();
+  const searching = q.length > 0;
+  const visible = events.filter((e) => {
+    if (!searching && dayKey(e.start_time) !== day) return false;
+    const st = status(e);
+    const text = e.name.toLowerCase().includes(q) || (e.venue && e.venue.toLowerCase().includes(q));
+    return text && (statusFilter === "All" || st === statusFilter);
   });
 
   return (
-    <div className="max-w-4xl mx-auto mb-20">
-      
-      {/* Search and Filters */}
-      <div className="flex gap-3 mb-6" ref={dropdownRef}>
-        <div className="relative flex-1">
-          <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input 
-            type="text" 
-            placeholder="Search events or venues..."
+    <div className="mx-auto max-w-4xl">
+      {/* Day tabs */}
+      {days.length > 0 && (
+        <div className="mb-6 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Days">
+          {days.map((d, i) => {
+            const active = !searching && d.key === day;
+            return (
+              <button
+                key={d.key}
+                role="tab"
+                aria-selected={active}
+                type="button"
+                onClick={() => { setDay(d.key); setSearchQuery(""); }}
+                className={`relative shrink-0 rounded-lg px-4 py-2.5 text-left transition ${active ? "text-[#fff]" : "text-ink hover:bg-pale"}`}
+              >
+                {active && <motion.span layoutId="day-tab" className="absolute inset-0 rounded-lg bg-navy" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                <span className={`relative block text-[11px] font-semibold uppercase tracking-wide ${active ? "text-[#fff]/70" : "text-muted"}`}>Day {i + 1}</span>
+                <span className="relative block text-sm font-semibold">{d.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Search and status */}
+      <div className="mb-8 flex flex-col gap-3 md:flex-row">
+        <label className="relative flex-1">
+          <span className="sr-only">Search events or venues</span>
+          <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={13} />
+          <input
+            type="text"
+            placeholder="Search all days by event or venue"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-full bg-gray-900 shadow-lg border border-gray-800 text-white rounded-2xl pl-12 pr-4 py-3.5 focus:outline-none focus:border-blue-500 transition-colors"
+            className="h-11 w-full rounded-lg border border-line bg-white pl-10 pr-4 text-sm text-ink outline-none transition placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
-        </div>
-        
-        {/* --- 1. DESKTOP VIEW (Horizontal List) --- */}
-        <div className="hidden md:flex gap-2">
-          {["All", "Live Now", "Upcoming", "Completed"].map(status => (
+        </label>
+        <div className="flex gap-1 rounded-lg border border-line bg-white p-1">
+          {STATUSES.map((s) => (
             <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={`whitespace-nowrap px-5 py-3.5 rounded-2xl text-sm font-bold transition-all border shadow-lg ${
-                statusFilter === status 
-                  ? 'bg-blue-600 text-white border-blue-500 shadow-blue-500/20' 
-                  : 'bg-gray-900 text-gray-400 border-gray-800 hover:border-gray-600 hover:text-white'
-              }`}
+              key={s}
+              type="button"
+              onClick={() => setStatusFilter(s)}
+              className={`relative rounded-md px-3 py-1.5 text-xs font-semibold transition ${statusFilter === s ? "text-brand" : "text-muted hover:text-ink"}`}
             >
-              {status}
+              {statusFilter === s && <motion.span layoutId="status-pill" className="absolute inset-0 rounded-md bg-pale" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+              <span className="relative">{s}</span>
             </button>
           ))}
         </div>
-
-        {/* --- 2. MOBILE VIEW (Dropdown) --- */}
-        <div className="md:hidden relative">
-          <button
-            onClick={() => setIsFilterOpen(!isFilterOpen)}
-            className={`
-              flex items-center justify-center w-[54px] h-[54px] rounded-2xl border transition-all shadow-lg
-              ${statusFilter !== 'All' || isFilterOpen
-                ? "bg-blue-600 text-white border-blue-500 shadow-blue-500/20"
-                : "bg-gray-900 text-gray-400 border-gray-800"
-              }
-            `}
-          >
-            <FaFilter size={18} />
-          </button>
-
-          {isFilterOpen && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-gray-900 border border-gray-800 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-              <div className="flex flex-col p-1.5">
-                {["All", "Live Now", "Upcoming", "Completed"].map((status) => {
-                  const isActive = statusFilter === status;
-                  return (
-                    <button
-                      key={status}
-                      onClick={() => {
-                        setStatusFilter(status);
-                        setIsFilterOpen(false);
-                      }}
-                      className={`
-                        flex items-center justify-between w-full px-4 py-3 text-sm font-medium rounded-lg transition-colors
-                        ${isActive
-                          ? "bg-blue-500/10 text-blue-500"
-                          : "text-gray-300 hover:bg-gray-800 hover:text-white"
-                        }
-                      `}
-                    >
-                      {status}
-                      {isActive && <FaCheck size={12} />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
       </div>
 
-      <div className="bg-gray-900 shadow-2xl rounded-3xl overflow-hidden border border-gray-800 p-2 md:p-4">
-        <div className="flex flex-col space-y-4">
-          {filteredEvents.length === 0 ? (
-            <div className="p-12 text-center text-gray-500 border border-dashed border-gray-700 rounded-2xl m-4 bg-gray-950/50">
-              <FaCalendarAlt size={32} className="mx-auto mb-4 opacity-30 text-blue-500" />
-              <h3 className="text-xl font-bold text-gray-300 mb-2">No Events Found</h3>
-              <p className="text-sm">We couldn't find any events matching your current search or filters.</p>
-              {(searchQuery || statusFilter !== "All") && (
-                <button 
-                  onClick={() => { setSearchQuery(""); setStatusFilter("All"); }}
-                  className="mt-4 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white text-sm font-semibold rounded-lg transition-colors"
-                >
-                  Clear Filters
-                </button>
+      {/* Timeline */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={(searching ? "search" : day) + statusFilter}
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.3, ease: EASE }}
+        >
+          {visible.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-line p-12 text-center">
+              <FaCalendarAlt size={28} className="mx-auto mb-3 text-brand/40" />
+              <p className="font-semibold text-ink">No events found</p>
+              <p className="mt-1 text-sm text-muted">Nothing matches this day, search or status.</p>
+              {(searching || statusFilter !== "All") && (
+                <button type="button" onClick={() => { setSearchQuery(""); setStatusFilter("All"); }} className="btn btn-secondary mt-4">Clear filters</button>
               )}
             </div>
           ) : (
-            filteredEvents.map((event) => {
-              const status = getEventStatus(event.start_time, event.end_time);
-              return (
-                <div key={event.id} className={`p-5 md:p-6 bg-gray-950/50 rounded-2xl border ${status.isLive ? 'border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.1)]' : 'border-gray-800 hover:border-blue-500/30'} transition-all group relative overflow-hidden`}>
-                  
-                  {/* Background Glow for Live Events */}
-                  {status.isLive && <div className="absolute -top-10 -right-10 w-32 h-32 bg-red-500/10 blur-3xl rounded-full pointer-events-none"></div>}
-
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center relative z-10">
-                    <div className="mb-4 md:mb-0">
-                      <h3 className={`text-2xl font-bold mb-2 ${status.isLive ? 'text-white' : 'text-gray-200 group-hover:text-blue-400'} transition-colors`}>{event.name}</h3>
-                      
-                      <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-gray-400">
-                        <div className="flex items-center gap-2 bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-800">
-                          <FaCalendarAlt className="text-blue-500" />
-                          <span>{formatDate(event.start_time)}</span>
-                          <span className="mx-1 text-gray-600">•</span>
-                          <span className="text-gray-300">{formatTime(event.start_time)} - {formatTime(event.end_time)}</span>
+            <ol className="relative ml-3 border-l-2 border-line">
+              {visible.map((e, i) => {
+                const st = status(e);
+                const live = st === "Live Now";
+                const done = st === "Completed";
+                return (
+                  <motion.li
+                    key={e.id}
+                    initial={reduce ? false : { opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.4, delay: Math.min(i, 8) * 0.05, ease: EASE }}
+                    className="relative pb-6 pl-8 last:pb-0"
+                  >
+                    <span className="absolute -left-[9px] top-5 grid h-4 w-4 place-items-center">
+                      {live && !reduce && <span className="absolute h-4 w-4 animate-ping rounded-full bg-cult/50" />}
+                      <span className={`relative h-3.5 w-3.5 rounded-full border-2 border-white ${live ? "bg-cult" : done ? "bg-placeholder" : "bg-brand"}`} />
+                    </span>
+                    <div className={`rounded-xl border bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md ${live ? "border-cult/40" : "border-line"} ${done ? "opacity-70" : ""}`}>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold tabular-nums text-brand">{time(e.start_time)} to {time(e.end_time)}{searching && <span className="font-normal text-muted"> · {dayLabel(e.start_time)}</span>}</p>
+                          <h3 className="mt-1 text-lg font-semibold text-ink">{e.name}</h3>
+                          {e.venue && <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><FaMapMarkerAlt size={12} /> {e.venue}</p>}
                         </div>
-                        
-                        {event.venue && (
-                          <div className="flex items-center gap-2 bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-800">
-                            <FaMapMarkerAlt className="text-yellow-500" />
-                            <span>{event.venue}</span>
-                          </div>
-                        )}
+                        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${live ? "bg-cult/10 text-cult" : done ? "bg-pale text-muted" : "bg-brand/10 text-brand"}`}>
+                          {live ? "Live now" : st}
+                        </span>
                       </div>
                     </div>
-                    
-                    <div className="mt-2 md:mt-0">
-                      <span className={`px-4 py-1.5 inline-flex text-xs leading-5 uppercase tracking-wider rounded-full border ${status.color}`}>
-                        {status.isLive && <FaCircle size={8} className="mr-2 my-auto animate-ping text-red-500" />}
-                        {status.label}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
+                  </motion.li>
+                );
+              })}
+            </ol>
           )}
-        </div>
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

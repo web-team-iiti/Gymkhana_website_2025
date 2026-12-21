@@ -1,24 +1,40 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { FaTrophy, FaMedal, FaFilter, FaCheck } from "react-icons/fa";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { useReducedMotion } from "@/animations/useReducedMotion";
+import { FaFilter, FaCheck, FaChevronDown, FaArrowUp, FaArrowDown } from "react-icons/fa";
 import { fetchFullLeaderboardData } from "../publicActions";
+
+// Figma "IBCC standings, more animated options" pick D: live re-rank.
+// When new scores arrive (the page checks every minute), rows spring to their
+// new place, a contingent that climbed flashes green with an up chip, one that
+// dropped gets a down chip, and a toast names the event that changed. The LIVE
+// dot pulses while the page is open.
+
+const FLASH_MS = 6000;
+
+const EASE = [0.22, 1, 0.36, 1];
+
 
 export default function LeaderboardClient({ contingents: initialContingents, events: initialEvents, scores: initialScores }) {
   const [selectedEventId, setSelectedEventId] = useState("all");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const reduce = useReducedMotion();
 
   const [contingents, setContingents] = useState(initialContingents);
   const [events, setEvents] = useState(initialEvents);
   const [scores, setScores] = useState(initialScores);
 
-  // Close dropdown if clicking outside
+  // Keep up with fresh server data too (the page revalidates every minute).
+  useEffect(() => setContingents(initialContingents), [initialContingents]);
+  useEffect(() => setEvents(initialEvents), [initialEvents]);
+  useEffect(() => setScores(initialScores), [initialScores]);
+
   useEffect(() => {
     function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsDropdownOpen(false);
-      }
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) setIsDropdownOpen(false);
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -33,152 +49,211 @@ export default function LeaderboardClient({ contingents: initialContingents, eve
           setEvents(data.events);
           setScores(data.scores);
         }
-      } catch (error) {
+      } catch {
         console.error("Failed to poll leaderboard data");
       }
-    }, 60000); // 1 minute
-
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 
   const leaderboard = useMemo(() => {
-    // 1. Calculate scores for each contingent based on filter
-    const contingentScores = contingents.map(contingent => {
+    const rows = contingents.map((c) => {
       let totalScore = 0;
-      const relevantScores = scores.filter(s => s.contingent_id === contingent.id);
-
-      for (const scoreObj of relevantScores) {
-        if (selectedEventId === "all" || selectedEventId === scoreObj.event_id.toString()) {
-          totalScore += scoreObj.score;
-        }
+      for (const s of scores) {
+        if (s.contingent_id !== c.id) continue;
+        if (selectedEventId === "all" || selectedEventId === s.event_id.toString()) totalScore += s.score;
       }
-
-      return {
-        ...contingent,
-        totalScore
-      };
+      return { ...c, totalScore };
     });
-
-    // 2. Sort by score descending
-    return contingentScores.sort((a, b) => b.totalScore - a.totalScore);
+    return rows.sort((a, b) => b.totalScore - a.totalScore);
   }, [contingents, scores, selectedEventId]);
 
+  // Rank changes and the latest score, worked out between polls.
+  const prevRanks = useRef(null);
+  const prevScores = useRef(null);
+  const prevFilter = useRef(selectedEventId);
+  const [moves, setMoves] = useState({});
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    const ranks = Object.fromEntries(leaderboard.map((r, i) => [r.id, i]));
+    const filterChanged = prevFilter.current !== selectedEventId;
+    if (prevRanks.current && !filterChanged) {
+      const m = {};
+      for (const [id, i] of Object.entries(ranks)) {
+        const before = prevRanks.current[id];
+        if (before !== undefined && before !== i) m[id] = before - i; // positive = climbed
+      }
+      if (Object.keys(m).length) {
+        setMoves(m);
+        const t = setTimeout(() => setMoves({}), FLASH_MS);
+        prevRanks.current = ranks;
+        prevFilter.current = selectedEventId;
+        return () => clearTimeout(t);
+      }
+    }
+    prevRanks.current = ranks;
+    prevFilter.current = selectedEventId;
+  }, [leaderboard, selectedEventId]);
+
+  useEffect(() => {
+    const now = Object.fromEntries(scores.map((x) => [`${x.event_id}-${x.contingent_id}`, x]));
+    if (prevScores.current) {
+      let best = null;
+      for (const [k, x] of Object.entries(now)) {
+        const diff = x.score - (prevScores.current[k]?.score || 0);
+        if (diff > 0 && (!best || diff > best.diff)) best = { ...x, diff };
+      }
+      if (best) {
+        const who = contingents.find((c) => c.id === best.contingent_id)?.name || "A contingent";
+        const ev = events.find((e) => e.id === best.event_id)?.name;
+        setToast(`${who} +${best.diff}${ev ? ` in ${ev}` : ""}`);
+        const t = setTimeout(() => setToast(null), FLASH_MS);
+        prevScores.current = now;
+        return () => clearTimeout(t);
+      }
+    }
+    prevScores.current = now;
+  }, [scores, contingents, events]);
+
+  const top = leaderboard[0]?.totalScore || 0;
+  const eventName = selectedEventId === "all" ? "Overall (all events)" : events.find((e) => e.id.toString() === selectedEventId)?.name;
+
   return (
-    <div className="max-w-5xl mx-auto mb-20">
-      <div className="mb-8 flex flex-col sm:flex-row items-center justify-between bg-gray-900 p-4 md:p-6 rounded-2xl border border-gray-800 shadow-xl">
-        <div className="flex items-center gap-3 mb-4 sm:mb-0">
-          <div className="bg-yellow-500/10 p-3 rounded-xl text-yellow-500">
-            <FaTrophy size={24} />
-          </div>
+    <div className="mx-auto max-w-5xl">
+      {/* Filter bar */}
+      <div className="mb-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-line bg-white p-4 shadow-sm sm:flex-row sm:items-center md:p-5">
+        <div className="flex items-center gap-4">
           <div>
-            <h2 className="text-xl font-bold text-white">Rankings</h2>
-            <p className="text-sm text-gray-400">Current standings for IBCC</p>
+            <h2 className="text-2xl font-bold tracking-tight text-ink">Live standings</h2>
+            <p className="text-sm text-muted">{eventName} · updates every minute</p>
           </div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-cult/10 px-3 py-1 text-xs font-bold text-cult">
+            <span className="relative flex h-2.5 w-2.5">
+              {!reduce && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cult opacity-60" />}
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cult" />
+            </span>
+            LIVE
+          </span>
         </div>
-        
-        <div className="w-full sm:w-auto relative" ref={dropdownRef}>
-          {/* --- UNIFIED DROPDOWN VIEW (Desktop & Mobile) --- */}
-          <div className="flex justify-end w-full">
-            <button
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className={`flex items-center justify-between w-full sm:w-64 gap-2 px-4 h-[48px] rounded-xl border transition-all font-bold text-sm ${
-                selectedEventId !== "all" || isDropdownOpen
-                  ? "bg-yellow-500 text-gray-900 border-yellow-500 shadow-lg shadow-yellow-500/20"
-                  : "bg-gray-900 text-gray-400 border-gray-800 hover:text-white"
-              }`}
-            >
-              <div className="flex items-center gap-2 truncate">
-                <FaFilter size={14} className="shrink-0" /> 
-                <span className="truncate">
-                  {selectedEventId === "all" ? "Filter by Event" : events.find(e => e.id.toString() === selectedEventId)?.name}
-                </span>
-              </div>
-              <svg className={`w-4 h-4 shrink-0 transition-transform ${isDropdownOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-            </button>
-            
+        <div className="relative w-full sm:w-auto" ref={dropdownRef}>
+          <button
+            type="button"
+            onClick={() => setIsDropdownOpen((o) => !o)}
+            aria-expanded={isDropdownOpen}
+            className="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink transition hover:border-brand sm:w-64"
+          >
+            <span className="flex items-center gap-2 truncate"><FaFilter size={12} className="shrink-0 text-brand" /><span className="truncate">{selectedEventId === "all" ? "Filter by event" : eventName}</span></span>
+            <FaChevronDown size={12} className={`shrink-0 transition-transform duration-300 ${isDropdownOpen ? "rotate-180" : ""}`} />
+          </button>
+          <AnimatePresence>
             {isDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-full sm:w-72 bg-gray-900 border border-gray-800 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100 max-h-[60vh] sm:max-h-80 overflow-y-auto custom-scrollbar">
-                <div className="flex flex-col p-1.5">
-                  <button
-                    onClick={() => { setSelectedEventId("all"); setIsDropdownOpen(false); }}
-                    className={`flex items-center justify-between w-full px-4 py-3 text-sm font-medium rounded-lg transition-colors text-left ${
-                      selectedEventId === "all"
-                        ? "bg-yellow-500/10 text-yellow-500"
-                        : "text-gray-300 hover:bg-gray-800 hover:text-white"
-                    }`}
-                  >
-                    Overall (All Events)
-                    {selectedEventId === "all" && <FaCheck size={12} className="shrink-0 ml-2" />}
-                  </button>
-                  {events.map((event) => (
+              <motion.div
+                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.18 }}
+                className="absolute right-0 top-full z-50 mt-2 max-h-80 w-full origin-top overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-xl sm:w-72"
+              >
+                {[{ id: "all", name: "Overall (all events)" }, ...events].map((ev) => {
+                  const id = ev.id.toString();
+                  const active = selectedEventId === id;
+                  return (
                     <button
-                      key={event.id}
-                      onClick={() => { setSelectedEventId(event.id.toString()); setIsDropdownOpen(false); }}
-                      className={`flex items-center justify-between w-full px-4 py-3 text-sm font-medium rounded-lg transition-colors text-left ${
-                        selectedEventId === event.id.toString()
-                          ? "bg-yellow-500/10 text-yellow-500"
-                          : "text-gray-300 hover:bg-gray-800 hover:text-white"
-                      }`}
+                      key={id}
+                      type="button"
+                      onClick={() => { setSelectedEventId(id); setIsDropdownOpen(false); }}
+                      className={`flex w-full items-center justify-between rounded-lg px-4 py-2.5 text-left text-sm transition ${active ? "bg-pale font-semibold text-brand" : "text-ink hover:bg-pale/60"}`}
                     >
-                      <span className="truncate pr-2">{event.name}</span>
-                      {selectedEventId === event.id.toString() && <FaCheck size={12} className="shrink-0 ml-2" />}
+                      <span className="truncate pr-2">{ev.name}</span>
+                      {active && <FaCheck size={11} className="shrink-0" />}
                     </button>
-                  ))}
-                </div>
-              </div>
+                  );
+                })}
+              </motion.div>
             )}
-          </div>
+          </AnimatePresence>
         </div>
       </div>
 
-      <div className="bg-gray-900 shadow-2xl rounded-2xl overflow-hidden border border-gray-800">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left border-collapse">
-            <thead className="bg-gray-950 border-b border-gray-800">
-              <tr>
-                <th scope="col" className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-24 text-center">
-                  Rank
-                </th>
-                <th scope="col" className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Contingent
-                </th>
-                <th scope="col" className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">
-                  Score
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-800/50">
-              {leaderboard.map((item, index) => {
-                let rankStyle = "text-gray-400";
-                if (index === 0) rankStyle = "text-yellow-400 font-black text-xl drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]";
-                if (index === 1) rankStyle = "text-gray-300 font-bold text-lg drop-shadow-[0_0_8px_rgba(209,213,219,0.3)]";
-                if (index === 2) rankStyle = "text-amber-600 font-bold text-lg drop-shadow-[0_0_8px_rgba(217,119,6,0.3)]";
-
+      {leaderboard.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-line p-12 text-center text-muted">No contingents have been added yet.</p>
+      ) : (
+        <LayoutGroup>
+          <div className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+            <div className="grid grid-cols-[56px_minmax(0,1fr)_96px] border-b border-line bg-pale px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted md:grid-cols-[72px_minmax(0,1.2fr)_minmax(0,2fr)_72px_100px] md:px-6">
+              <span>Rank</span><span>Contingent</span><span className="hidden md:block">Share of leader</span><span className="hidden md:block" /><span className="text-right">Score</span>
+            </div>
+            <ul>
+              {leaderboard.map((row, idx) => {
+                const mv = moves[row.id];
+                const up = mv > 0;
                 return (
-                  <tr key={item.id} className="group hover:bg-gray-800/50 transition-colors">
-                    <td className="px-6 py-5 whitespace-nowrap text-center">
-                      <span className={`inline-flex items-center justify-center ${rankStyle}`}>
-                        {index < 3 && <FaMedal className="mr-1.5" size={index === 0 ? 20 : 16}/>}
-                        #{index + 1}
+                  <motion.li
+                    key={row.id}
+                    layout={!reduce}
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                    className="relative grid grid-cols-[56px_minmax(0,1fr)_96px] items-center border-b border-line/70 px-4 py-4 last:border-b-0 md:grid-cols-[72px_minmax(0,1.2fr)_minmax(0,2fr)_72px_100px] md:px-6"
+                  >
+                    <AnimatePresence>
+                      {mv && up && (
+                        <motion.span
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-[#e7f4ec]"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: [0, 1, 0.6] }}
+                          exit={{ opacity: 0, transition: { duration: 0.8 } }}
+                          transition={{ duration: 0.9 }}
+                        />
+                      )}
+                    </AnimatePresence>
+                    <span className={`relative text-lg font-bold tabular-nums ${idx < 3 ? "text-brand" : "text-muted"}`}>#{idx + 1}</span>
+                    <span className="relative truncate pr-3 font-semibold text-ink">{row.name}</span>
+                    <span className="relative hidden pr-6 md:block">
+                      <span className="block h-2 overflow-hidden rounded-full bg-pale">
+                        <motion.span
+                          className="block h-full rounded-full bg-brand"
+                          initial={reduce ? false : { width: 0 }}
+                          animate={{ width: top > 0 ? `${(row.totalScore / top) * 100}%` : "0%" }}
+                          transition={{ duration: 0.9, delay: 0.05 + idx * 0.04, ease: EASE }}
+                        />
                       </span>
-                    </td>
-                    <td className="px-6 py-5 whitespace-nowrap">
-                      <span className="text-base text-gray-100 font-bold tracking-wide group-hover:text-blue-400 transition-colors">
-                        {item.name}
-                      </span>
-                    </td>
-                    <td className="px-6 py-5 whitespace-nowrap text-right">
-                      <span className="text-xl text-white font-black font-mono bg-gray-950 px-3 py-1 rounded-md border border-gray-800">
-                        {item.totalScore}
-                      </span>
-                    </td>
-                  </tr>
+                    </span>
+                    <span className="relative hidden md:block">
+                      <AnimatePresence>
+                        {mv && (
+                          <motion.span
+                            initial={{ opacity: 0, scale: 0.6, y: up ? 6 : -6 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.8 }}
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${up ? "bg-snt/10 text-snt" : "bg-cult/10 text-cult"}`}
+                          >
+                            {up ? <FaArrowUp size={9} /> : <FaArrowDown size={9} />} {Math.abs(mv)}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </span>
+                    <span className="relative text-right text-lg font-bold tabular-nums text-ink">{row.totalScore}</span>
+                  </motion.li>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </ul>
+          </div>
+          <AnimatePresence>
+            {toast && (
+              <motion.p
+                role="status"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-snt/10 px-4 py-2 text-sm font-semibold text-snt"
+              >
+                <FaArrowUp size={11} /> {toast} · just now
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </LayoutGroup>
+      )}
     </div>
   );
 }
